@@ -4,9 +4,9 @@
  * 无第三方依赖的自测脚本：php tests/layui_tree_test.php
  */
 
-require __DIR__ . '/../src/LayuiTree.php';
+require __DIR__ . '/bootstrap.php';
 
-use Youvision\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\LayuiTree;
 
 $list = [
     ['id' => 1, 'pid' => 0, 'name' => '一级栏目一', 'title' => '一级栏目一'],
@@ -137,8 +137,13 @@ $strictRoot = (new LayuiTree())->init([
 check('toTree explicit root', array_column($strictRoot, 'id'), [1]);
 
 $config = require __DIR__ . '/../config/layui_helper.php';
-check('config file keys', array_keys($config), ['id', 'pid', 'title', 'children']);
-check('config defaults', $config, ['id' => 'id', 'pid' => 'pid', 'title' => 'title', 'children' => 'children']);
+check('config file groups', array_keys($config), ['tree', 'table']);
+check('tree config defaults', $config['tree'], ['id' => 'id', 'pid' => 'pid', 'title' => 'title', 'children' => 'children']);
+check('table config defaults', [
+    $config['table']['statusName'], $config['table']['statusCode'],
+    $config['table']['countName'], $config['table']['dataName'],
+    $config['table']['pageName'], $config['table']['limitName'], $config['table']['maxLimit'],
+], ['code', 0, 'count', 'data', 'page', 'limit', 1000]);
 check('default children name', (new LayuiTree())->childrenname, 'children');
 
 $customChildren = (new LayuiTree(['children' => 'nodes']))->init([
@@ -179,6 +184,23 @@ check('cycle getChildren stops', array_column($cycle->getChildren(1), 'id'), [2]
 check('cycle getChildren withself', array_column($cycle->getChildren(1, true), 'id'), [1, 2]);
 check('cycle getParents stops', array_column($cycle->getParents(1), 'id'), [2]);
 check('cycle getParents withself', array_column($cycle->getParents(1, true), 'id'), [2, 1]);
+
+$cycleArray = $cycle->getTreeArray(1);
+check('cycle getTreeArray stops', array_column($cycleArray, 'id'), [2]);
+check('cycle getTreeArray no children', $cycleArray[0]['childlist'], []);
+check('cycle toTree stops', $cycle->toTree(), []);
+check('cycle toTreeTable stops', $cycle->toTreeTable(), []);
+check('cycle multipleChild stops', $cycle->multipleChild(), []);
+
+class TestChildTree extends LayuiTree
+{
+}
+
+$baseInstance  = LayuiTree::instance();
+$childInstance = TestChildTree::instance();
+check('instance subclass type', get_class($childInstance), 'TestChildTree');
+check('instance subclass independent', $childInstance === $baseInstance, false);
+check('instance base singleton', LayuiTree::instance() === $baseInstance, true);
 
 echo $failed === 0 ? "\nALL PASSED\n" : "\n{$failed} FAILED\n";
 exit($failed === 0 ? 0 : 1);

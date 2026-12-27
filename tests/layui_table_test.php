@@ -4,9 +4,9 @@
  * LayuiTable 自测脚本：php tests/layui_table_test.php
  */
 
-require __DIR__ . '/../src/LayuiTable.php';
+require __DIR__ . '/bootstrap.php';
 
-use Youvision\ThinkLayuiHelper\LayuiTable;
+use Initearth\ThinkLayuiHelper\LayuiTable;
 
 $failed = 0;
 
@@ -74,6 +74,20 @@ $where = LayuiTable::where([
     'keyword' => 'abc',
 ]);
 check('where parse', $where, ['keyword' => 'abc']);
+
+$whereCustom = LayuiTable::where([
+    'p'         => 2,
+    'size'      => 10,
+    'sortBy'    => 'id',
+    'sortOrder' => 'asc',
+    'keyword'   => 'abc',
+], ['page', 'limit', 'field', 'order'], [
+    'pageName'  => 'p',
+    'limitName' => 'size',
+    'fieldName' => 'sortBy',
+    'orderName' => 'sortOrder',
+]);
+check('where custom param names', $whereCustom, ['keyword' => 'abc']);
 
 $cols = LayuiTable::columns([
     'id',

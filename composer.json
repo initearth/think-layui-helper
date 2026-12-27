@@ -1,5 +1,5 @@
 {
-    "name": "youvision/think-layui-helper",
+    "name": "initearth/think-layui-helper",
     "description": "ThinkPHP tree helper for Layui tree, treeTable, table, menu and nav components.",
     "type": "library",
     "keywords": [
@@ -16,7 +16,7 @@
     "license": "MIT",
     "authors": [
         {
-            "name": "youvision"
+            "name": "initearth"
         }
     ],
     "require": {
@@ -25,18 +25,25 @@
     },
     "autoload": {
         "psr-4": {
-            "Youvision\\ThinkLayuiHelper\\": "src/"
+            "Initearth\\ThinkLayuiHelper\\": "src/"
         }
     },
     "extra": {
         "think": {
             "services": [
-                "Youvision\\ThinkLayuiHelper\\Service"
+                "Initearth\\ThinkLayuiHelper\\Service"
             ],
             "config": {
                 "layui_helper": "config/layui_helper.php"
             }
         }
+    },
+    "scripts": {
+        "test": [
+            "php tests/layui_tree_test.php",
+            "php tests/layui_table_test.php",
+            "php tests/thinkphp_config_test.php"
+        ]
     },
     "config": {
         "sort-packages": true

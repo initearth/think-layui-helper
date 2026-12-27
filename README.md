@@ -1,4 +1,4 @@
-# youvision/think-layui-helper
+# initearth/think-layui-helper
 
 ThinkPHP 8 树形结构与 Layui 组件扩展，把扁平数据（默认 `id` / `pid` / `title`）转换为 Layui `tree`、`treeTable`、`table`、`menu`、`nav` 所需的数据、配置或 HTML，也可用于无限极分类。
 
@@ -8,10 +8,36 @@ ThinkPHP 8 树形结构与 Layui 组件扩展，把扁平数据（默认 `id` / 
 - 封装 table 的服务端响应、分页/排序参数解析与列配置
 - 提供子级、父级、后代、祖先 ID 查询
 
+## 目录结构
+
+```
+config/layui_helper.php      # 默认配置（发布到应用 config/）
+src/
+  Service.php                # ThinkPHP 服务入口，合并配置
+  LayuiTree.php              # LayuiTree 门面，保持完整公开 API
+  LayuiTable.php             # LayuiTable 门面，保持完整公开 API
+  Config/ConfigManager.php   # 配置读取、分组与合并（兼容旧版扁平配置）
+  Support/Html.php           # HTML / JSON 属性转义
+  Tree/
+    FieldMap.php             # 字段映射与旧参数别名
+    TreeIndex.php            # 主键/父级索引与循环安全遍历
+    LegacyBuilder.php        # getTreeArray / getTreeList / multipleChild
+    LayuiBuilder.php         # toTree / toTreeTable
+    HtmlRenderer.php         # menu / nav 公共渲染基类
+    MenuRenderer.php         # toMenu
+    NavRenderer.php          # toNav
+  Table/
+    ResponseBuilder.php      # response / error 与数据归一化
+    QueryParser.php          # page / sort / where 请求参数解析
+    ColumnBuilder.php        # column / columns 列配置
+    Renderer.php             # render / script
+tests/bootstrap.php          # 独立 PSR-4 测试引导
+```
+
 ## 安装
 
 ```bash
-composer require youvision/think-layui-helper
+composer require initearth/think-layui-helper
 ```
 
 ThinkPHP 8 项目在执行 Composer 脚本时会自动运行 `php think service:discover` 和 `php think vendor:publish`，从而注册服务并发布配置文件。
@@ -25,40 +51,57 @@ php think vendor:publish
 
 ## 配置
 
-配置文件发布到项目的 `config/layui_helper.php`，配置键为 `layui_helper`：
+配置文件发布到项目的 `config/layui_helper.php`，配置键为 `layui_helper`，按组件分为 `tree` 和 `table` 两组：
 
 ```php
 <?php
 
 return [
-    // 主键字段名
-    'id'       => 'id',
+    // 树形组件：LayuiTree
+    'tree' => [
+        'id'       => 'id',       // 主键字段名
+        'pid'      => 'pid',      // 父级字段名
+        'title'    => 'title',    // 名称字段名
+        'children' => 'children', // toTree() 输出的子级字段名
+    ],
 
-    // 父级字段名
-    'pid'      => 'pid',
-
-    // 名称字段名
-    'title'    => 'title',
-
-    // 子级字段名
-    'children' => 'children',
+    // 表格组件：LayuiTable
+    'table' => [
+        'statusName'   => 'code', // 状态码字段名
+        'statusCode'   => 0,      // 成功状态码
+        'msgName'      => 'msg',  // 消息字段名
+        'msg'          => '',     // 默认消息
+        'countName'    => 'count',// 总数字段名
+        'dataName'     => 'data', // 数据字段名
+        'pageName'     => 'page', // 页码参数名
+        'limitName'    => 'limit',// 每页条数参数名
+        'page'         => 1,
+        'limit'        => 10,
+        'maxLimit'     => 1000,
+        'fieldName'    => 'field',// 排序字段参数名
+        'orderName'    => 'order',// 排序方式参数名
+        'defaultField' => '',
+        'defaultOrder' => '',
+    ],
 ];
 ```
 
-如果数据表字段不同，例如 `cid` / `parent_id` / `name`：
+如果数据表字段不同，例如 `cid` / `parent_id` / `name`，只覆盖 `tree` 分组即可：
 
 ```php
 return [
-    'id'       => 'cid',
-    'pid'      => 'parent_id',
-    'title'    => 'name',
-    'children' => 'children',
+    'tree' => [
+        'id'       => 'cid',
+        'pid'      => 'parent_id',
+        'title'    => 'name',
+        'children' => 'children',
+    ],
 ];
 ```
 
-`id` / `pid` / `title` 用于读取源数据，`children` 用于指定 `toTree()` 输出的子级字段名（默认 `children`）。
+`LayuiTree` 读取 `tree` 分组，`LayuiTable` 读取 `table` 分组；旧版扁平写法（直接写在 `layui_helper` 根下的 `id` / `pid` / `title` / `children` 及 table 参数）仍可兼容。
 
-`LayuiTree` 实例化时会自动读取该配置。也可以在运行时覆盖：
+实例化时会自动读取对应分组的配置，也可以在运行时覆盖：
 
 ```php
 $tree = new LayuiTree([
@@ -85,7 +128,7 @@ LayuiTree::instance([
 ## 快速开始
 
 ```php
-use Youvision\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\LayuiTree;
 
 $list = [
     ['id' => 1, 'pid' => 0, 'title' => '一级栏目一'],
@@ -220,7 +263,7 @@ nav 只支持两级菜单，第三级及更深的节点会平铺到第二级。
 #### 服务端响应
 
 ```php
-use Youvision\ThinkLayuiHelper\LayuiTable;
+use Initearth\ThinkLayuiHelper\LayuiTable;
 
 $paginator = \app\model\Article::order('id', 'desc')->paginate(10);
 
@@ -260,7 +303,7 @@ $where = LayuiTable::where();                     // 排除 page/limit/field/ord
 
 - `page()` 默认读取请求的 `page` / `limit`，并限制 `limit` 最大值（默认 1000）。
 - `sort()` 默认读取请求的 `field` / `order`，`order` 只接受 `asc` / `desc`，字段不在白名单时返回空。
-- `where()` 自动排除分页、排序参数，剩余字段可直接用于查询条件。
+- `where()` 自动排除分页、排序参数，剩余字段可直接用于查询条件；自定义参数名时传入第三参数 `['pageName' => 'p', 'limitName' => 'size', 'fieldName' => 'sortBy', 'orderName' => 'sortOrder']` 一并排除。
 
 #### 列配置与渲染
 
@@ -324,7 +367,7 @@ echo LayuiTable::script([
 ```php
 namespace app\controller;
 
-use Youvision\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\LayuiTree;
 
 class Menu
 {
@@ -366,7 +409,7 @@ $nested = $tree->multipleChild();
 | `LayuiTable::error($msg = '操作失败', $code = 1, $options = [])` | table 错误响应 |
 | `LayuiTable::page(array $query = [], array $options = [])` | 解析 `page` / `limit` / `offset` |
 | `LayuiTable::sort(array $allowed = [], array $options = [])` | 解析 `field` / `order` |
-| `LayuiTable::where(array $query = [], array $except = [...])` | 提取搜索参数 |
+| `LayuiTable::where(array $query = [], array $except = [...], array $options = [])` | 提取搜索参数（支持自定义参数名） |
 | `LayuiTable::columns(array $columns, array $defaults = [])` | 生成 `cols` 二维列配置 |
 | `LayuiTable::column($field, $title = '', array $options = [])` | 生成单个列配置 |
 | `LayuiTable::render(array $options = [])` | 生成 `table.render` 配置数组 |
@@ -376,7 +419,7 @@ $nested = $tree->multipleChild();
 | `getChildren($myid, $withself = false)` | 全部后代 |
 | `getChildrenIds($myid, $withself = false)` | 全部后代 ID |
 | `getParent($myid)` | 直接父级 |
-| `getParents($myid, $withself = false)` | 全部祖先（由近及远） |
+| `getParents($myid, $withself = false)` | 全部祖先（顶层 → 直接父级） |
 | `getParentsIds($myid, $withself = false)` | 全部祖先 ID |
 | `getTreeArray($myid = 0, $itemprefix = '')` | 带 `spacer` / `childlist` 的树形数组 |
 | `getTreeList(array $data, $field = null)` | 拍平为二维数组，附 `haschild`，默认使用配置的 title |
@@ -386,12 +429,22 @@ $nested = $tree->multipleChild();
 
 - `instance()` 为进程内单例，多次调用 `init()` 会复用同一实例；需要独立实例时直接 `new LayuiTree()`。
 - `getParents()` 返回顺序为“顶层 → 直接父级”。
+- `getTreeArray()` 遇到循环引用时会跳过已访问节点，避免无限递归。
+- `LayuiTree::instance()` 的基类与子类分别持有各自的单例。
 - `multipleChild()` 会为有子级的节点写入子级字段，没有子级的节点不写入该字段（读取时建议用 `?? []`）。
 - `toTree()` / `toTreeTable()` 默认把“父级 id 不存在”的节点视为根节点；传 `root` 可指定严格的根 pid（例如 `0`）。
 - `toTreeTable()` 只输出可被树覆盖到的节点，存在循环引用的节点不会输出。
-- 配置读取发生在 `LayuiTree` 实例化时；修改 `config/layui_helper.php` 后需要重新实例化。
+- 配置读取发生在 `LayuiTree` 实例化时、`LayuiTable` 每次调用时；修改 `config/layui_helper.php` 后重建树实例或重新调用表格方法即可生效。
 - `LayuiTable` 在 ThinkPHP 应用内自动读取当前请求的 `page` / `limit` / `field` / `order`；无请求上下文时回退到 `$_GET` / `$_POST`。
 - `LayuiTable::script()` 只支持可 JSON 序列化的配置，不能包含 JS 回调函数（如 `done`、`toolbar` 函数）。
+
+## 测试
+
+```bash
+composer test
+```
+
+也可以单独运行 `php tests/layui_tree_test.php`、`php tests/layui_table_test.php` 或 `php tests/thinkphp_config_test.php`。
 
 ## License
 
