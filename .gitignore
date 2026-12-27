@@ -1,0 +1,10 @@
+/vendor/
+composer.lock
+.phpunit.result.cache
+.idea/
+.vscode/
+.DS_Store
+*.log
+node_modules/
+docs/.vitepress/cache/
+docs/dist/
