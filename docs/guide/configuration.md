@@ -40,7 +40,7 @@ return [
 ];
 ```
 
-`TreeConfig` / `TableConfig` 均为只读值对象，未知配置键、空字段名、非法路径或非法数值会抛出 `InvalidArgumentException`。`Service::register()` 使用包默认配置补齐应用配置中缺失的键，用户配置优先。
+`TreeConfig` / `TableConfig` 均为只读值对象，未知配置键、空字段名、重复字段名、非法路径或非法数值会抛出 `InvalidArgumentException`。`Service::register()` 使用包默认配置补齐应用配置中缺失的键，用户配置优先。
 
 ## 树字段映射
 
@@ -58,7 +58,7 @@ return [
 ];
 ```
 
-配置的字段名用于读取源数据；`toTree()` / `toTreeTable()` / `toMenu()` / `toNav()` / `toSelect()` 会自动补充 Layui 默认的 `id` / `title` 字段（原字段仍保留），前端无需配置 `customName`。
+配置的字段名用于读取源数据；五个输出方法会自动补充 Layui 默认的 `id` / `title` 字段（原字段仍保留），前端无需配置 `customName`。
 
 ### 最终栏目标识 `is_last`
 
@@ -66,11 +66,11 @@ return [
 
 - 改为其他字段名（如 `is_leaf`）可适配已有前端字段；
 - 设为空字符串 `''` 可全局关闭该字段输出；
-- 单次调用可通过 `isLastKey` 覆盖（传 `''` 关闭），详见 [树形组件](/guide/tree#is_last-最终栏目判定)。
+- 单次调用可通过 `$options['isLastKey']` 覆盖（传 `''` 关闭），详见 [树形组件](/guide/tree#is_last-最终栏目判定)。
 
 ### 节点状态 checked / disabled
 
-`tree.checked` 与 `tree.disabled` 指定源数据中表示节点状态字段名，默认同名。`toTree()` / `toTreeTable()` 会将其规范化为 Layui 标准的布尔 `checked` / `disabled` 字段（缺失时输出 `false`），兼容 `bool`、`0/1`、`'0'/'1'`、`'true'/'false'` 与 `null`，其他值抛出 `InvalidArgumentException`：
+`tree.checked` 与 `tree.disabled` 指定源数据中表示节点状态的字段名，默认同名。`toTree()` / `toTreeTable()` 会将其规范化为 Layui 标准的布尔 `checked` / `disabled` 字段（缺失时输出 `false`），兼容 `bool`、`0/1`、`'0'/'1'`、`'true'/'false'` 与 `null`，其他值抛出 `InvalidArgumentException`：
 
 ```php
 'tree' => [
@@ -79,7 +79,7 @@ return [
 ],
 ```
 
-设为空字符串 `''` 表示关闭源字段的补充与规范化（未传 id 数组时源数据原样保留；传入 `checked` / `disabled` id 数组仍会输出状态）。所有字段映射名必须互不相同。
+设为空字符串 `''` 表示关闭源字段的补充与规范化（未传 id 数组时源数据原样保留；传入 `selectedIds` / `disabledIds` 仍会输出状态）。所有字段映射名必须互不相同。
 
 ## 表格响应与点路径
 
@@ -95,7 +95,7 @@ return [
 ],
 ```
 
-后端输出 `{"status":200,"message":"","total":8,"rows":{"item":[...]}}`，`LayuiTable::render()` / `script()` 会自动同步 `response` / `request` 并生成 `parseData`。请求参数名（`pageName` / `limitName` / `fieldName` / `orderName`）不允许包含点号。完整示例见 [表格组件](/guide/table#自定义响应结构与-parsedata)。
+后端输出 `{"status":200,"message":"","total":8,"rows":{"item":[...]}}`，`LayuiTable::render()` / `script()` 会自动同步 `response` / `request` 并生成 `parseData`。请求参数名（`pageName` / `limitName` / `fieldName` / `orderName`）不允许包含点号；`defaultOrder` 只允许 `''` / `asc` / `desc`。完整示例见 [表格组件](/guide/table#自定义响应结构与-parsedata)。
 
 ## 运行时覆盖
 

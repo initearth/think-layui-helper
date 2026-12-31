@@ -42,16 +42,8 @@ final class NavRenderer extends HtmlRenderer
             $children = $node[$childrenKey] ?? [];
             $classes  = ['layui-nav-item'];
 
+            $classes  = $this->classes($id, $node, $options, $children !== [], 'layui-nav-item');
             $disabled = !empty($node['disabled']);
-            if ($this->matches($id, $options->selected) || !empty($node['checked'])) {
-                $classes[] = 'layui-this';
-            }
-            if ($disabled) {
-                $classes[] = 'layui-disabled';
-            }
-            if ($children !== [] && $this->matches($id, $options->expanded)) {
-                $classes[] = 'layui-nav-itemed';
-            }
 
             $href = $this->hrefFor($node, $options, $disabled);
             $html .= $indent . '<li class="' . implode(' ', $classes) . "\">\n";
@@ -83,13 +75,7 @@ final class NavRenderer extends HtmlRenderer
             $children = $node[$childrenKey] ?? [];
 
             $disabled = !empty($node['disabled']);
-            $classes  = [];
-            if ($this->matches($id, $options->selected) || !empty($node['checked'])) {
-                $classes[] = 'layui-this';
-            }
-            if ($disabled) {
-                $classes[] = 'layui-disabled';
-            }
+            $classes  = $this->classes($id, $node, $options, false);
 
             $href = $this->hrefFor($node, $options, $disabled);
             $html .= $indent . '<dd';
@@ -105,5 +91,29 @@ final class NavRenderer extends HtmlRenderer
         }
 
         return $html;
+    }
+
+    /** @return list<string> */
+    private function classes(
+        int|string $id,
+        array $node,
+        RenderOptions $options,
+        bool $hasChildren,
+        string $base = '',
+    ): array {
+        $classes  = $base === '' ? [] : [$base];
+        $disabled = !empty($node['disabled']);
+
+        if ($this->matches($id, $options->selected) || !empty($node['checked'])) {
+            $classes[] = 'layui-this';
+        }
+        if ($disabled) {
+            $classes[] = 'layui-disabled';
+        }
+        if ($hasChildren && $this->matches($id, $options->expanded)) {
+            $classes[] = 'layui-nav-itemed';
+        }
+
+        return $classes;
     }
 }

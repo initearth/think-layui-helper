@@ -13,6 +13,7 @@ use Initearth\ThinkLayuiHelper\Tree\SelectOptions;
 use Initearth\ThinkLayuiHelper\Tree\SelectRenderer;
 use Initearth\ThinkLayuiHelper\Tree\TreeBuilder;
 use Initearth\ThinkLayuiHelper\Tree\TreeIndex;
+use Initearth\ThinkLayuiHelper\Tree\TreeOutputOptions;
 
 /**
  * 不可变的树形结构工具：扁平数据 → Layui tree / treeTable / menu / nav 与节点查询
@@ -105,63 +106,48 @@ final class LayuiTree
     /**
      * 输出 Layui tree 组件所需的嵌套数据
      *
-     * @param list<int|string> $checked 初始选中的节点 id
-     * @param list<int|string> $disabled 禁用的节点 id
+     * @param array{rootPid?: int|string|null, childrenKey?: ?string, isLastKey?: ?string} $options
+     * @param list<int|string> $selectedIds 默认选中的节点 id
+     * @param list<int|string> $disabledIds 默认禁止选中的节点 id
      */
     public function toTree(
-        int|string|null $rootPid = null,
-        ?string $childrenKey = null,
-        ?string $isLastKey = null,
-        array $checked = [],
-        array $disabled = [],
+        array $options = [],
+        array $selectedIds = [],
+        array $disabledIds = [],
     ): array {
-        if ($rootPid === null && $childrenKey === null && $isLastKey === null && $checked === [] && $disabled === []) {
-            return $this->baseTree ??= $this->builder->toTree(null, null, $this->config->isLast);
+        $parsed = TreeOutputOptions::fromArray($options);
+        if ($options === [] && $selectedIds === [] && $disabledIds === []) {
+            return $this->baseTree ??= $this->builder->toTree($parsed);
         }
 
-        return $this->builder->toTree(
-            $rootPid,
-            $childrenKey,
-            $isLastKey ?? $this->config->isLast,
-            $checked,
-            $disabled
-        );
+        return $this->builder->toTree($parsed, $selectedIds, $disabledIds);
     }
 
     /**
      * 输出 Layui treeTable 组件所需的平铺数据
      *
-     * @param list<int|string> $checked 初始选中的节点 id
-     * @param list<int|string> $disabled 禁用的节点 id
+     * @param array{rootPid?: int|string|null, pidKey?: string, isParentKey?: ?string, isLastKey?: ?string} $options
+     * @param list<int|string> $selectedIds 默认选中的节点 id
+     * @param list<int|string> $disabledIds 默认禁止选中的节点 id
      */
     public function toTreeTable(
-        int|string|null $rootPid = null,
-        string $pidKey = 'parentId',
-        ?string $isParentKey = 'isParent',
-        ?string $isLastKey = null,
-        array $checked = [],
-        array $disabled = [],
+        array $options = [],
+        array $selectedIds = [],
+        array $disabledIds = [],
     ): array {
-        return $this->builder->toTreeTable(
-            $rootPid,
-            $pidKey,
-            $isParentKey,
-            $isLastKey ?? $this->config->isLast,
-            $checked,
-            $disabled
-        );
+        return $this->builder->toTreeTable(TreeOutputOptions::fromArray($options), $selectedIds, $disabledIds);
     }
 
     /**
      * 输出 Layui menu 组件的 HTML（ul.layui-menu）
      *
-     * @param list<int|string> $checked 选中状态的节点 id
-     * @param list<int|string> $disabled 禁用状态的节点 id
+     * @param list<int|string> $selectedIds 默认选中的节点 id
+     * @param list<int|string> $disabledIds 默认禁止选中的节点 id
      */
-    public function toMenu(array $options = [], array $checked = [], array $disabled = []): string
+    public function toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string
     {
         return (new MenuRenderer($this->config))->render(
-            $this->toTree(checked: $checked, disabled: $disabled),
+            $this->toTree(selectedIds: $selectedIds, disabledIds: $disabledIds),
             $this->config->children,
             RenderOptions::fromArray($options)
         );
@@ -170,13 +156,13 @@ final class LayuiTree
     /**
      * 输出 Layui nav 组件的 HTML（ul.layui-nav）
      *
-     * @param list<int|string> $checked 选中状态的节点 id
-     * @param list<int|string> $disabled 禁用状态的节点 id
+     * @param list<int|string> $selectedIds 默认选中的节点 id
+     * @param list<int|string> $disabledIds 默认禁止选中的节点 id
      */
-    public function toNav(array $options = [], array $checked = [], array $disabled = []): string
+    public function toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string
     {
         return (new NavRenderer($this->config))->render(
-            $this->toTree(checked: $checked, disabled: $disabled),
+            $this->toTree(selectedIds: $selectedIds, disabledIds: $disabledIds),
             $this->config->children,
             RenderOptions::fromArray($options)
         );
@@ -185,13 +171,13 @@ final class LayuiTree
     /**
      * 输出 Layui 2 form select 的 HTML（支持 lay-search / lay-creatable / optgroup）
      *
-     * @param list<int|string> $checked 选中状态的节点 id（输出 selected）
-     * @param list<int|string> $disabled 禁用状态的节点 id（输出 disabled）
+     * @param list<int|string> $selectedIds 默认选中的节点 id（输出 selected）
+     * @param list<int|string> $disabledIds 默认禁止选中的节点 id（输出 disabled）
      */
-    public function toSelect(array $options = [], array $checked = [], array $disabled = []): string
+    public function toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
     {
         return (new SelectRenderer($this->config))->render(
-            $this->toTree(checked: $checked, disabled: $disabled),
+            $this->toTree(selectedIds: $selectedIds, disabledIds: $disabledIds),
             $this->config->children,
             SelectOptions::fromArray($options)
         );

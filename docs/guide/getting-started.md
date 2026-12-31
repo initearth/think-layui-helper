@@ -19,7 +19,7 @@ php think service:discover
 php think vendor:publish
 ```
 
-ThinkPHP 8 项目在 Composer 脚本中通常会自动执行后两条命令；若未自动执行，手动运行以注册服务并发布 `config/layui_helper.php`。服务会自动补齐应用配置中缺失的键，用户配置优先。
+ThinkPHP 8 项目在 Composer 脚本中通常会自动执行后两条命令；若未自动执行，手动运行以注册服务并发布 `config/layui_helper.php`。服务自动补齐应用配置中缺失的键，用户配置优先。
 
 ## 准备数据
 
@@ -41,11 +41,19 @@ use Initearth\ThinkLayuiHelper\LayuiTree;
 
 $tree = new LayuiTree($list);
 
-$treeData  = $tree->toTree();                                       // tree.render 的 data（含 is_last）
-$tableData = $tree->toTreeTable();                                  // treeTable.render 的 data（含 is_last）
-$menuHtml  = $tree->toMenu();                                       // <ul class="layui-menu">…
-$navHtml   = $tree->toNav(['tree' => true]);                        // 垂直导航 HTML
+$treeData   = $tree->toTree();                                       // tree.render 的 data
+$tableData  = $tree->toTreeTable();                                  // treeTable.render 的 data
+$menuHtml   = $tree->toMenu();                                       // <ul class="layui-menu">…
+$navHtml    = $tree->toNav(['tree' => true]);                        // 垂直导航 HTML
 $selectHtml = $tree->toSelect(['search' => true, 'placeholder' => '请选择栏目']);
+```
+
+五个输出方法采用统一签名 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，可指定输出选项、默认选中与默认禁止选中的节点 id：
+
+```php
+echo $tree->toMenu(selectedIds: [3], disabledIds: [2, 4]);
+echo $tree->toSelect(['search' => true], selectedIds: [4, 5], disabledIds: [6]);
+$data = $tree->toTree(['rootPid' => 0], selectedIds: [3]);
 ```
 
 `is_last: true` 表示无子级的最终栏目，业务层可据此限制仅最终栏目写入内容；字段名由 `tree.is_last` 控制。
@@ -91,6 +99,6 @@ return LayuiTable::jsonResponse($paginator);
 ## 下一步
 
 - [配置](/guide/configuration)：字段映射、点路径响应与运行时覆盖
-- [树形组件](/guide/tree)：`is_last`、`tree` / `treeTable` / `menu` / `nav`
+- [树形组件](/guide/tree)：统一输出选项、`is_last`、`checked` / `disabled`、menu 与 nav
 - [选择框](/guide/select)：搜索、分组、可创建选项
 - [表格组件](/guide/table)：响应、参数解析、列配置与 `parseData`

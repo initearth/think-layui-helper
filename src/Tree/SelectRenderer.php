@@ -62,8 +62,13 @@ final class SelectRenderer extends HtmlRenderer
         return $attrs === [] ? '' : ' ' . implode(' ', $attrs);
     }
 
-    private function renderNodes(array $nodes, string $childrenKey, SelectOptions $options, int $level): string
-    {
+    private function renderNodes(
+        array $nodes,
+        string $childrenKey,
+        SelectOptions $options,
+        int $level,
+        bool $inGroup = false,
+    ): string {
         $html       = '';
         $indent     = str_repeat('  ', $level);
         $valueField = $options->valueField ?? $this->config->id;
@@ -74,42 +79,26 @@ final class SelectRenderer extends HtmlRenderer
             $title    = (string) ($node[$titleField] ?? '');
             $children = $node[$childrenKey] ?? [];
 
-            if ($children !== []) {
+            if ($children !== [] && !$inGroup) {
                 if ($options->groupSelectable) {
                     $html .= $this->option($indent, $value, $title, $node, $options);
                 }
                 $html .= $indent . '<optgroup label="' . $this->e($title) . '"'
                     . (!empty($node['disabled']) ? ' disabled' : '') . ">\n"
-                    . $this->renderOptions($children, $childrenKey, $options, $level + 1)
+                    . $this->renderNodes($children, $childrenKey, $options, $level + 1, true)
                     . $indent . "</optgroup>\n";
-            } else {
-                $html .= $this->option($indent, $value, $title, $node, $options);
+                continue;
             }
-        }
 
-        return $html;
-    }
-
-    private function renderOptions(array $nodes, string $childrenKey, SelectOptions $options, int $level): string
-    {
-        $html       = '';
-        $indent     = str_repeat('  ', $level);
-        $valueField = $options->valueField ?? $this->config->id;
-        $titleField = $this->config->title;
-
-        foreach ($nodes as $node) {
-            $value    = (string) ($node[$valueField] ?? '');
-            $title    = (string) ($node[$titleField] ?? '');
-            $children = $node[$childrenKey] ?? [];
-
-            if ($children === []) {
-                $html .= $this->option($indent, $value, $title, $node, $options);
-            } else {
+            if ($children !== []) {
                 if ($options->groupSelectable) {
                     $html .= $this->option($indent, $value, $title, $node, $options);
                 }
-                $html .= $this->renderOptions($children, $childrenKey, $options, $level);
+                $html .= $this->renderNodes($children, $childrenKey, $options, $level, true);
+                continue;
             }
+
+            $html .= $this->option($indent, $value, $title, $node, $options);
         }
 
         return $html;

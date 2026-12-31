@@ -13,6 +13,8 @@
 | `jsonResponse(mixed $data = [], ?int $count = null, array $options = [], array $headers = [], array $httpOptions = []): JsonResponse` | 基于 `initearth/think-response` 的统一 `JsonResponse`，响应体与 `response()` 一致 |
 | `jsonError(string $message = '操作失败', int $code = 1, array $options = [], array $headers = [], array $httpOptions = []): JsonResponse` | 基于 `initearth/think-response` 的统一 `JsonResponse` 错误响应 |
 
+`$headers` / `$httpOptions` 透传给响应工厂；Layui 错误响应的业务状态码由 `$code` 写入 `statusName` 字段。
+
 ## 请求参数解析
 
 | 方法 | 说明 |
@@ -21,7 +23,7 @@
 | `sort(array $allowed = [], array $options = [], ?array $query = null): array` | 解析 `field` / `order`，支持字段白名单与 `fieldName` / `orderName` / `defaultField` / `defaultOrder` |
 | `where(array $except = [], array $options = [], ?array $query = null): array` | 按生效参数名排除分页、排序与 `$except` 字段后返回搜索条件，支持 `pageName` / `limitName` / `fieldName` / `orderName` |
 
-`$query` 为 `null` 时自动读取 `Request::param()`，传 `[]` 表示显式空参数；无请求上下文且未传 `$query` 时抛出 `RuntimeException`。
+`$query` 为 `null` 时自动读取 `Request::param()`，传 `[]` 表示显式空参数；无请求上下文且未传 `$query` 时抛出 `RuntimeException`。分页参数必须为整数或纯数字字符串，排序字段与方式必须为字符串，非法值抛出 `InvalidArgumentException`。
 
 ## 列配置与渲染
 
@@ -38,11 +40,28 @@
 
 `Initearth\ThinkLayuiHelper\Config\TableConfig`（`readonly`）：
 
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `statusName` | `string` | `'code'` | 状态码响应字段名，支持点路径 |
+| `statusCode` | `int` | `0` | 成功状态码 |
+| `msgName` | `string` | `'msg'` | 消息响应字段名，支持点路径 |
+| `msg` | `string` | `''` | 默认消息 |
+| `countName` | `string` | `'count'` | 总数响应字段名，支持点路径 |
+| `dataName` | `string` | `'data'` | 数据响应字段名，支持点路径 |
+| `pageName` / `limitName` | `string` | `'page'` / `'limit'` | 分页请求参数名 |
+| `page` / `limit` / `maxLimit` | `int` | `1` / `10` / `1000` | 默认页码、默认每页条数与上限 |
+| `fieldName` / `orderName` | `string` | `'field'` / `'order'` | 排序请求参数名 |
+| `defaultField` / `defaultOrder` | `string` | `''` / `''` | 默认排序字段与方式（`''` / `ASC` / `DESC` 不区分大小写） |
+
 ```php
 TableConfig::fromArray(['statusName' => 'status', 'statusCode' => 200]);
 TableConfig::fromApp();              // 读取 layui_helper.table
 $config->with(['pageName' => 'p']);  // 局部覆盖，返回新实例
 $config->toArray();
+$config->clientResponse();           // 前端 response 覆盖项
+$config->clientRequest();            // 前端 request 覆盖项
+$config->needsParseData();           // 是否需要 parseData 归一化
+$config->parseDataJs();              // parseData JS 函数表达式
 ```
 
-`statusName` / `msgName` / `countName` / `dataName` 支持点路径（如 `rows.item`），`clientResponse()` / `clientRequest()` 返回前端需覆盖的 `response` / `request` 选项，`parseDataJs()` 返回归一化函数表达式；未知配置键、非法路径或非法数值会抛出 `InvalidArgumentException`。
+`statusName` / `msgName` / `countName` / `dataName` 支持点路径（如 `rows.item`），请求参数名不允许包含点号；未知配置键、非法路径、非法数值与非法 `defaultOrder` 均抛出 `InvalidArgumentException`。

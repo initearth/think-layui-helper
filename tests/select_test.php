@@ -118,7 +118,7 @@ TestCase::contains('escaped option text', $xss, '&lt;script&gt;alert(1)&lt;/scri
 $disabledGroup = (new LayuiTree([
     ['id' => 1, 'pid' => 0, 'title' => '分组a'],
     ['id' => 'a1', 'pid' => 1, 'title' => 'a1'],
-]))->toSelect(disabled: [1]);
+]))->toSelect(disabledIds: [1]);
 TestCase::contains('disabled optgroup', $disabledGroup, '<optgroup label="分组a" disabled>');
 
 // 选项校验

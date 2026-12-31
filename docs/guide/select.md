@@ -1,6 +1,10 @@
 # 选择框（form select）
 
-`LayuiTree::toSelect()` 将树形/扁平数据转换为 [Layui 2 选择框](https://layui.dev/docs/2/form/select.html) 所需的原生 `<select>` HTML，支持搜索、`<optgroup>` 分组、可创建新选项与独立选择框等特性。
+`LayuiTree::toSelect()` 将树形/扁平数据转换为 [Layui 2 选择框](https://layui.dev/docs/2/form/select.html) 所需的原生 `<select>` HTML，支持搜索、`<optgroup>` 分组、可创建新选项与独立选择框等特性，并与其他输出方法共享统一签名：
+
+```php
+toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
+```
 
 有子级的节点渲染为 `<optgroup label="...">`，其直接子节点（及更深层后代）渲染为 `<option>`；HTML 不支持嵌套 `optgroup`，更深层节点会平铺到所属分组。若希望父节点本身也可选，开启 `groupSelectable`。`tree.is_last` 配置仅影响 `toTree()` / `toTreeTable()`，不参与选择框渲染。
 
@@ -32,16 +36,16 @@ echo (new LayuiTree($list))->toSelect([
 ```
 
 - 首项为空 `value` 的 `<option>` 作为提示引导，不参与提交值。
-- `selected` / `disabledOptions` 接受单个 id 或 id 数组；行数据含 `selected` / `disabled` 字段时也会生效。
+- `selected` / `disabledOptions` 按 option value 生效，接受单个值或值数组；行数据含 `selected` / `disabled` 字段时也会生效。
 - `disabled => true` 禁用整个选择框。
 
-也可与 `toTree()` / `toTreeTable()` / `toMenu()` / `toNav()` 一致，通过 `checked` / `disabled` 节点 id 数组设置选项状态（与源字段取并集）：
+也可通过 `selectedIds` / `disabledIds` 按节点 id 设置默认选中与默认禁止选中（与源字段取并集）：
 
 ```php
 echo (new LayuiTree($list))->toSelect(
     ['placeholder' => '请选择'],
-    checked: [2],    // 输出 selected
-    disabled: [3],   // 输出 disabled
+    selectedIds: [2],  // 输出 selected
+    disabledIds: [3],  // 输出 disabled
 );
 ```
 
@@ -102,7 +106,7 @@ echo (new LayuiTree($groups))->toSelect([
 </select>
 ```
 
-如需父节点本身也能被选中，传 `'groupSelectable' => true`，父节点会额外输出一个 `<option>`。若父节点被禁用（`disabled` id 数组或源字段），整个分组输出 `<optgroup ... disabled>`，组内选项均不可选。
+如需父节点本身也能被选中，传 `'groupSelectable' => true`，父节点会额外输出一个 `<option>`。若父节点被禁用（`disabledIds` 或源字段 `disabled`），整个分组输出 `<optgroup label="..." disabled>`，组内选项均不可选。
 
 ## 可创建新的 option
 
@@ -160,8 +164,8 @@ layui.use(function () {
 | `search` | `bool\|array` | `true` 输出 `lay-search=""`；数组输出 `caseSensitive` / `fuzzy` JSON 配置 |
 | `creatable` | `bool` | `lay-creatable=""`，需同时开启 `search` |
 | `disabled` | `bool` | 禁用整个选择框 |
-| `selected` | `int\|string\|array\|null` | 默认选中的值 |
-| `disabledOptions` | `int\|string\|array\|null` | 禁用的选项值 |
+| `selected` | `int\|string\|array\|null` | 默认选中的 value |
+| `disabledOptions` | `int\|string\|array\|null` | 禁用的 option value |
 | `verify` / `reqtext` | `?string` | `lay-verify` / `lay-reqtext` |
 | `appendTo` / `appendPosition` | `?string` | `lay-append-to` / `lay-append-position` |
 | `groupSelectable` | `bool` | 父节点是否也输出可选项，默认 `false` |

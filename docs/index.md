@@ -16,14 +16,14 @@ hero:
 features:
   - title: 面向现代 PHP 与 Layui 2
     details: 要求 PHP ^8.4、ThinkPHP ^8.1、Layui 2.14+，集成 initearth/think-response 统一响应，服务自动注册。
+  - title: 统一输出签名
+    details: toTree / toTreeTable / toMenu / toNav / toSelect 统一为 (options, selectedIds, disabledIds)，支持默认选中与默认禁止选中。
   - title: 最终栏目与节点状态
-    details: toTree() 与 toTreeTable() 输出 is_last、checked、disabled，便于限制写入内容并控制勾选与禁用状态；字段名可配置或关闭。
+    details: 输出 is_last、checked、disabled 布尔字段，字段名可配置或关闭，便于限制仅最终栏目写入内容。
   - title: 全组件适配
     details: 输出 tree / treeTable 数据、menu / nav / form select 的 HTML，以及 table 的响应、参数解析与列配置。
   - title: 前后端表格协议同步
     details: 响应字段支持 rows.item 等点路径，自动生成 response / request / parseData，无需手写转换。
   - title: 不可变与类型安全
-    details: 只读配置对象、不可变树实例、严格类型、未知配置键与非法路径校验，HTML 输出始终转义。
-  - title: 线性索引与循环安全
-    details: 一次线性扫描建立主键与父级索引，节点查询与树构建均对异常循环引用做访问标记防护。
+    details: 只读配置与选项对象、线性索引、迭代式遍历、未知配置键与非法参数校验，HTML 输出始终转义。
 ---

@@ -1,8 +1,45 @@
 # 树形组件
 
-`LayuiTree` 将扁平数据转换为 Layui `tree` / `treeTable` / `menu` / `nav` / `form select` 所需格式，并提供节点查询方法。构造时一次线性扫描建立主键与父级索引，所有遍历均对循环引用安全。
+`LayuiTree` 将扁平数据转换为 Layui `tree` / `treeTable` / `menu` / `nav` / `form select` 所需格式，并提供节点查询方法。构造时一次线性扫描建立主键、父级与根节点索引，所有遍历均对循环引用安全。
 
 各输出方法以配置的 `id` / `pid` / `title` 为输入，返回结构始终以 `id` / `title` 为前端默认字段，并补充 `is_last`、`checked`、`disabled` 状态。选择框 `toSelect()` 详见 [选择框](/guide/select)。
+
+## 统一输出签名
+
+五个输出方法采用相同签名：
+
+```php
+toTree(array $options = [], array $selectedIds = [], array $disabledIds = []): array
+toTreeTable(array $options = [], array $selectedIds = [], array $disabledIds = []): array
+toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string
+toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string
+toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
+```
+
+| 方法 | `$options` 支持键 | 输出 |
+| --- | --- | --- |
+| `toTree()` | `rootPid`, `childrenKey`, `isLastKey` | Layui tree 嵌套数据 |
+| `toTreeTable()` | `rootPid`, `pidKey`, `isParentKey`, `isLastKey` | Layui treeTable 平铺数据 |
+| `toMenu()` | `id`, `filter`, `class`, `href`, `selected`, `expanded` | `ul.layui-menu` HTML |
+| `toNav()` | 上述选项及 `tree`, `side`, `accordion` | `ul.layui-nav` HTML |
+| `toSelect()` | 见 [选择框选项一览](/guide/select#选项一览) | `<select>` HTML |
+
+`$options` 由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验，未知键或非法类型抛出 `InvalidArgumentException`。
+
+### `toTree()` / `toTreeTable()` 选项
+
+| 选项 | 类型 | 说明 |
+| --- | --- | --- |
+| `rootPid` | `int\|string\|null` | 严格的根 pid；`null` 时 `pid` 为 `null` 或父级不存在的节点视为根 |
+| `childrenKey` | `?string`（仅 `toTree`） | 子级字段名，默认取 `tree.children` |
+| `pidKey` | `string`（仅 `toTreeTable`） | 父级字段名，默认 `parentId` |
+| `isParentKey` | `?string`（仅 `toTreeTable`） | 父节点标识字段，默认 `isParent`，传 `null` 关闭 |
+| `isLastKey` | `?string` | 最终栏目字段名，默认取 `tree.is_last`，传 `''` 关闭 |
+
+```php
+$data = $tree->toTree(['rootPid' => 0, 'childrenKey' => 'nodes', 'isLastKey' => '']);
+$flat = $tree->toTreeTable(['rootPid' => 0, 'pidKey' => 'pid', 'isParentKey' => null]);
+```
 
 ## is_last：最终栏目判定
 
@@ -28,8 +65,8 @@ $leafIds = array_column(array_filter($rows, static fn (array $row): bool => $row
 
 // 实例或单次调用覆盖；传空字符串关闭
 $tree = new LayuiTree($list, (new TreeConfig())->with(['is_last' => 'is_leaf']));
-$tree->toTree(isLastKey: 'is_last');
-$tree->toTreeTable(isLastKey: ''); // 不输出该字段
+$tree->toTree(['isLastKey' => 'is_last']);
+$tree->toTreeTable(['isLastKey' => '']); // 不输出该字段
 ```
 
 ## checked 与 disabled 状态
@@ -54,24 +91,24 @@ $data = (new LayuiTree($list))->toTree();
 
 ### 按节点 id 数组设置状态
 
-`toTree()`、`toTreeTable()`、`toMenu()`、`toNav()`、`toSelect()` 均支持 `checked` 与 `disabled` 两个 id 数组参数，按节点 id 设置选中与禁用状态，并与源数据中的 `checked` / `disabled` 字段取并集（不传则只依据源字段）：
+`selectedIds` 与 `disabledIds` 分别用于默认选中与默认禁止选中，与源数据中的 `checked` / `disabled` 字段取并集（不传则只依据源字段）：
 
 ```php
-$data = $tree->toTree(checked: [1, '4'], disabled: [2, 6]);
-$flat = $tree->toTreeTable(checked: [3], disabled: [2, 5]);
-echo $tree->toMenu(checked: [3], disabled: [4, 2]);
-echo $tree->toNav(['tree' => true], checked: [6], disabled: [2, 3]);
-echo $tree->toSelect(['search' => true], checked: [4, 5], disabled: [6]);
+$data = $tree->toTree(selectedIds: [1, '4'], disabledIds: [2, 6]);
+$flat = $tree->toTreeTable(['pidKey' => 'pid'], selectedIds: [3], disabledIds: [2, 5]);
+echo $tree->toMenu(selectedIds: [3], disabledIds: [4, 2]);
+echo $tree->toNav(['tree' => true], selectedIds: [6], disabledIds: [2, 3]);
+echo $tree->toSelect(['search' => true], selectedIds: [4, 5], disabledIds: [6]);
 ```
 
 id 数组支持 `int` / 非空 `string`，按字符串比较（`'3'` 可匹配 id `3`），非法元素会抛出 `InvalidArgumentException`。各输出方法的呈现方式：
 
-| 方法 | `checked` id | `disabled` id |
+| 方法 | `selectedIds` | `disabledIds` |
 | --- | --- | --- |
 | `toTree()` / `toTreeTable()` | 节点 `checked: true` | 节点 `disabled: true` |
 | `toMenu()` | `layui-menu-item-checked` | `layui-disabled`、`lay-options.disabled: true`，并禁用链接 |
 | `toNav()` | `layui-this` | `layui-disabled`，并禁用链接 |
-| `toSelect()` | `<option selected>` | `<option disabled>` |
+| `toSelect()` | `<option selected>` | `<option disabled>`；禁用父节点时整组 `<optgroup disabled>` |
 
 对于 `toSelect()`，仅输出为 `<option>` 的节点生效（有子级的父节点默认渲染为 `<optgroup>`，可开启 `groupSelectable` 使其也可选）。原有的 `selected` / `expanded` / `disabledOptions` 选项仍可继续使用。
 
@@ -93,8 +130,6 @@ layui.use(function () {
   });
 });
 ```
-
-选项：`rootPid`（指定严格的根 pid，如 `0`；默认把 `pid` 为 `null` 或父级不存在的节点视为根）、`childrenKey`（子级字段名，默认取配置的 `children`）、`isLastKey`（默认使用 `tree.is_last` 配置，传 `''` 关闭）。
 
 ## treeTable
 
@@ -118,17 +153,15 @@ treeTable.render({
 });
 ```
 
-如需保留 `pid` 字段，传入 `pidKey: 'pid'`，并在前端同步配置：
+如需保留 `pid` 字段，传入 `['pidKey' => 'pid']`，并在前端同步配置：
 
 ```php
-$data = $tree->toTreeTable(pidKey: 'pid');
+$data = $tree->toTreeTable(['pidKey' => 'pid']);
 ```
 
 ```js
 tree: { customName: { pid: 'pid' }, data: { rootPid: 0 } }
 ```
-
-选项：`rootPid`、`pidKey`（默认 `parentId`）、`isParentKey`（默认 `isParent`，传 `null` 不输出）、`isLastKey`（默认使用 `tree.is_last` 配置，传 `''` 不输出）。
 
 ## menu
 
@@ -151,7 +184,7 @@ layui.use(function () {
 });
 ```
 
-选项：`id`、`filter`、`class`、`href`、`selected`、`expanded`。
+`$options` 支持 `id`、`filter`、`class`、`href`、`selected`、`expanded`。
 
 ## nav
 
@@ -179,7 +212,7 @@ layui.use(function () {
 
 Layui nav 只支持两级菜单，第三级及更深的节点会平铺到第二级。
 
-选项：`id`、`filter`、`class`、`href`、`selected`、`expanded`、`tree`、`side`、`accordion`。
+`$options` 支持 `id`、`filter`、`class`、`href`、`selected`、`expanded`、`tree`、`side`、`accordion`。
 
 ## href 与选中状态
 
@@ -209,7 +242,7 @@ $tree->ancestorIdsOf(6, true);     // 祖先 ID，含自身
 
 ## 注意事项
 
-- `LayuiTree` 不可变：`withRows()` / `withConfig()` 返回新实例，原实例不变。
+- `LayuiTree` 不可变：`withRows()` / `withConfig()` 返回新实例，原实例不变；默认参数下的树数据会缓存复用。
 - 每行数据必须包含配置的 `id` 与 `pid` 字段（支持 `null` 作为根），重复 id 或非法类型会抛出 `InvalidArgumentException`。
-- `toTree()` / `toTreeTable()` 默认把「父级 id 不存在」的节点视为根节点；传 `rootPid` 可指定严格的根 pid（例如 `0`）。
+- `toTree()` / `toTreeTable()` 默认把「父级 id 不存在」的节点视为根节点；在 `$options` 中传 `'rootPid' => 0` 可指定严格的根 pid。
 - `toTreeTable()` 只输出可被树覆盖到的节点，存在循环引用的节点不会输出。

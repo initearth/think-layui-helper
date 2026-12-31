@@ -22,40 +22,50 @@ final readonly class TreeBuilder
     /**
      * 输出 Layui tree 所需的嵌套结构
      *
-     * @param list<int|string> $checkedIds 初始选中的节点 id
+     * @param list<int|string> $selectedIds 初始选中的节点 id
      * @param list<int|string> $disabledIds 禁用的节点 id
      */
     public function toTree(
-        int|string|null $rootPid = null,
-        ?string $childrenKey = null,
-        string $isLastKey = 'is_last',
-        array $checkedIds = [],
+        TreeOutputOptions $options,
+        array $selectedIds = [],
         array $disabledIds = [],
     ): array {
-        $childrenKey ??= $this->config->children;
-        [$checked, $disabled] = $this->resolveState($checkedIds, $disabledIds, [$childrenKey, $isLastKey]);
+        $childrenKey = $options->childrenKey ?? $this->config->children;
+        $isLastKey   = $options->isLastKey ?? $this->config->isLast;
+        [$checked, $disabled] = $this->resolveState($selectedIds, $disabledIds, [$childrenKey, $isLastKey]);
 
-        return $this->build($this->index->roots($rootPid), $childrenKey, $isLastKey, [], $checked, $disabled);
+        return $this->build($this->index->roots($options->rootPid), $childrenKey, $isLastKey, [], $checked, $disabled);
     }
 
     /**
      * 输出 Layui treeTable 所需的深度优先平铺结构
      *
-     * @param list<int|string> $checkedIds 初始选中的节点 id
+     * @param list<int|string> $selectedIds 初始选中的节点 id
      * @param list<int|string> $disabledIds 禁用的节点 id
      */
     public function toTreeTable(
-        int|string|null $rootPid = null,
-        string $pidKey = 'parentId',
-        ?string $isParentKey = 'isParent',
-        string $isLastKey = 'is_last',
-        array $checkedIds = [],
+        TreeOutputOptions $options,
+        array $selectedIds = [],
         array $disabledIds = [],
     ): array {
-        [$checked, $disabled] = $this->resolveState($checkedIds, $disabledIds, [$pidKey, $isParentKey, $isLastKey]);
+        $isLastKey = $options->isLastKey ?? $this->config->isLast;
+        [$checked, $disabled] = $this->resolveState(
+            $selectedIds,
+            $disabledIds,
+            [$options->pidKey, $options->isParentKey, $isLastKey]
+        );
 
         $rows = [];
-        $this->walk($this->index->roots($rootPid), $pidKey, $isParentKey, $isLastKey, $rows, [], $checked, $disabled);
+        $this->walk(
+            $this->index->roots($options->rootPid),
+            $options->pidKey,
+            $options->isParentKey,
+            $isLastKey,
+            $rows,
+            [],
+            $checked,
+            $disabled
+        );
 
         return $rows;
     }
@@ -185,15 +195,15 @@ final readonly class TreeBuilder
     }
 
     /**
-     * @param list<int|string> $checkedIds
+     * @param list<int|string> $selectedIds
      * @param list<int|string> $disabledIds
      * @param list<?string> $outputKeys
      * @return array{0: array<string, true>, 1: array<string, true>}
      */
-    private function resolveState(array $checkedIds, array $disabledIds, array $outputKeys): array
+    private function resolveState(array $selectedIds, array $disabledIds, array $outputKeys): array
     {
-        $checked  = self::normalizeIds($checkedIds, 'checked');
-        $disabled = self::normalizeIds($disabledIds, 'disabled');
+        $checked  = self::normalizeIds($selectedIds, 'selectedIds');
+        $disabled = self::normalizeIds($disabledIds, 'disabledIds');
         Arr::assertDistinctKeys(
             [...$outputKeys, ...$this->stateKeys($checked !== [], $disabled !== [])],
             'tree output'

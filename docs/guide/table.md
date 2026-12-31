@@ -1,6 +1,6 @@
 # 表格组件
 
-`LayuiTable` 封装 Layui 2 table 的服务端响应、请求参数解析、列配置与 `table.render` 脚本生成，并可通过 `initearth/think-response` 返回统一 `JsonResponse`。
+`LayuiTable` 封装 [Layui 2 table](https://layui.dev/docs/2/table/) 的服务端响应、请求参数解析、列配置与 `table.render` 脚本生成，并可通过 `initearth/think-response` 返回统一 `JsonResponse`。
 
 ## 服务端响应
 
@@ -12,22 +12,23 @@ $paginator = \app\model\Article::order('id', 'desc')->paginate(10);
 return LayuiTable::jsonResponse($paginator);
 ```
 
-`jsonResponse()` 通过 `initearth/think-response` 返回统一的 `Initearth\ThinkResponse\http\JsonResponse`（支持 `$headers` / `$httpOptions`），响应体仍保持 Layui table 所需的数据协议；如需数组结果可调用 `LayuiTable::response($paginator)`。
+`jsonResponse()` 通过 `initearth/think-response` 返回 `Initearth\ThinkResponse\http\JsonResponse`，响应体仍保持 Layui table 所需的数据协议；`$headers` 与 `$httpOptions` 可透传给统一响应工厂。如需纯数组结果可调用 `LayuiTable::response($paginator)`。
 
-默认返回：
+默认响应：
 
 ```json
 {"code":0,"msg":"","count":100,"data":[...]}
 ```
 
-支持数组、`think\Collection`、`think\Paginator`、`Traversable` 以及含 `toArray()` 的对象/行；不支持的类型会抛出 `InvalidArgumentException`。自定义字段：
+支持数组、`think\Collection`、`think\Paginator`、`Traversable` 以及含 `toArray()` 的对象/行；传入其他类型或非数组行会抛出 `InvalidArgumentException`。单次覆盖响应字段：
 
 ```php
 LayuiTable::response($list, count: $total, options: [
     'statusName' => 'status',
+    'statusCode' => 200,
     'msgName'    => 'message',
     'countName'  => 'total',
-    'dataName'   => 'rows',
+    'dataName'   => 'rows.item',
 ]);
 ```
 
@@ -38,7 +39,7 @@ return LayuiTable::jsonError('参数错误'); // 统一 JsonResponse
 // 或仅获取数组：LayuiTable::error('参数错误')
 ```
 
-### 自定义响应结构与 parseData
+## 自定义响应结构与 parseData
 
 [Layui 2 table 的数据格式转换示例](https://layui.dev/docs/2/table/) 使用如下数据源（`demo3.json`）：
 
@@ -93,23 +94,24 @@ table.render({
 });
 ```
 
-- `statusName` / `msgName` / `countName` / `dataName` 支持点路径（仅允许标识符段，如 `meta.total`、`rows.item`），非法路径会抛出 `InvalidArgumentException`。
+- `statusName` / `msgName` / `countName` / `dataName` 支持点路径（仅允许标识符段，如 `meta.total`、`rows.item`），非法路径抛出 `InvalidArgumentException`。
 - `statusCode` 与 `pageName` / `limitName` 会自动同步到 `render()` / `script()` 的 `response` / `request` 选项，用户传入的同名选项优先。
 - 手写 JS 时可通过 `LayuiTable::parseDataJs()` 获取归一化函数表达式；默认字段结构下返回空字符串。
+- 请求参数名（`pageName` / `limitName` / `fieldName` / `orderName`）必须是单个标识符，不允许包含点号。
 
 ## 分页、排序与搜索
 
 ```php
-$page  = LayuiTable::page();                      // ['page'=>1,'limit'=>10,'offset'=>0]
-$sort  = LayuiTable::sort(['id', 'created_at']);  // ['field'=>'id','order'=>'desc']
+$page  = LayuiTable::page();                      // ['page' => 1, 'limit' => 10, 'offset' => 0]
+$sort  = LayuiTable::sort(['id', 'created_at']);  // ['field' => 'id', 'order' => 'desc']
 $where = LayuiTable::where();                     // 排除分页、排序参数后的搜索参数
 ```
 
-- 三个方法的第一个参数均为 `$options`，第二个可选参数 `$query` 用于显式传入请求参数；`$query` 为 `null` 时读取当前 `Request::param()`，传 `[]` 表示显式空参数；无请求上下文且未传 `$query` 时抛出 `RuntimeException`。
-- `page()` 默认读取配置的 `page` / `limit`，并限制 `limit` 最大值（默认 1000）。
-- `sort()` 默认读取配置的 `field` / `order`，`order` 只接受 `asc` / `desc`，字段不在白名单时返回空。
-- `where()` 按实际生效的参数名排除分页、排序字段，以及额外传入的 `$except`，剩余字段可直接用于查询条件；自定义参数名时不会误排除默认名称。
-- 参数按严格类型校验：分页参数必须为非负整数（数字字符串允许，`'0'` 归一为 `1`），排序字段与方式必须为字符串，`defaultOrder` 只允许 `''` / `asc` / `desc`，非法值或非法列/行数据均抛出 `InvalidArgumentException`。
+- 三个方法的第一个参数为 `$options`，第二个可选参数 `$query` 用于显式传入请求参数；`$query` 为 `null` 时读取当前 `Request::param()`，传 `[]` 表示显式空参数；无请求上下文且未传 `$query` 时抛出 `RuntimeException`。
+- `page()` 默认读取配置的 `page` / `limit`，并把 `limit` 限制在 `maxLimit`（默认 1000）以内。
+- `sort()` 默认读取配置的 `field` / `order`，`order` 只接受 `asc` / `desc`，字段不在 `$allowed` 白名单时返回 `['field' => '', 'order' => '']`。
+- `where()` 按实际生效的参数名排除分页、排序字段以及额外传入的 `$except`，自定义参数名时不会误排除默认名称。
+- 参数按严格类型校验：分页参数必须为非负整数（允许数字字符串，`'0'` 归一为 `1`），排序字段与方式必须为字符串，`defaultOrder` 只允许 `''` / `asc` / `desc`，非法值抛出 `InvalidArgumentException`。
 
 ```php
 LayuiTable::page(
@@ -129,7 +131,7 @@ $cols = LayuiTable::columns([
 ]);
 ```
 
-也可以单列构建或多行表头：
+也可以单列构建或多行表头；`column()` 未传标题时默认使用字段名，`children` 子列会递归归一化：
 
 ```php
 $col  = LayuiTable::column('status', '状态', ['sort' => true]);
@@ -159,6 +161,8 @@ echo LayuiTable::script([
     'cols' => $cols,
 ]);
 ```
+
+`script()` 输出完整的 `layui.use('table', ...)` 调用片段。
 
 ::: warning
 `script()` 除自动生成的 `parseData` 外只适用于可 JSON 序列化的配置，不能包含 `done` / `toolbar` 等自定义 JS 回调函数；序列化失败会抛出 `JsonException`。
