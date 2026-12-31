@@ -21,7 +21,11 @@ final class LayuiMenu extends AbstractTreeComponent
      */
     public function toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string
     {
-        $nodes = $this->source->builder()->toTree(TreeOutputOptions::fromArray(), $selectedIds, $disabledIds);
+        $nodes = $this->source->builder()->toTree(
+            TreeOutputOptions::fromArray(),
+            $this->stateIds($selectedIds, 'selectedIds'),
+            $this->stateIds($disabledIds, 'disabledIds')
+        );
 
         return (new MenuRenderer($this->config()))->render(
             $nodes,

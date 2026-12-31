@@ -9,7 +9,7 @@ use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 
 /**
- * Layui tree / treeTable 数据构建器
+ * Layui tree / treeTable 数据构建器（显式栈迭代，无递归深度限制）
  */
 final readonly class TreeBuilder
 {
@@ -22,8 +22,8 @@ final readonly class TreeBuilder
     /**
      * 输出 Layui tree 所需的嵌套结构
      *
-     * @param list<int|string> $selectedIds 初始选中的节点 id
-     * @param list<int|string> $disabledIds 禁用的节点 id
+     * @param list<string> $selectedIds 初始选中的节点 id
+     * @param list<string> $disabledIds 禁用的节点 id
      */
     public function toTree(
         TreeOutputOptions $options,
@@ -34,14 +34,14 @@ final readonly class TreeBuilder
         $isLastKey   = $options->isLastKey ?? $this->config->isLast;
         [$checked, $disabled] = $this->resolveState($selectedIds, $disabledIds, [$childrenKey, $isLastKey]);
 
-        return $this->build($this->index->roots($options->rootPid), $childrenKey, $isLastKey, [], $checked, $disabled);
+        return $this->build($this->index->roots($options->rootPid), $childrenKey, $isLastKey, $checked, $disabled);
     }
 
     /**
      * 输出 Layui treeTable 所需的深度优先平铺结构
      *
-     * @param list<int|string> $selectedIds 初始选中的节点 id
-     * @param list<int|string> $disabledIds 禁用的节点 id
+     * @param list<string> $selectedIds 初始选中的节点 id
+     * @param list<string> $disabledIds 禁用的节点 id
      */
     public function toTreeTable(
         TreeOutputOptions $options,
@@ -55,86 +55,117 @@ final readonly class TreeBuilder
             [$options->pidKey, $options->isParentKey, $isLastKey]
         );
 
-        $rows = [];
-        $this->walk(
+        return $this->walk(
             $this->index->roots($options->rootPid),
             $options->pidKey,
             $options->isParentKey,
             $isLastKey,
-            $rows,
-            [],
             $checked,
             $disabled
         );
-
-        return $rows;
     }
 
-    /**
-     * @param list<Node> $nodes
-     * @param array<string, true> $visited
-     * @param array<string, true> $checked
-     * @param array<string, true> $disabled
-     */
+    /** @param array<string, true> $checked @param array<string, true> $disabled */
     private function build(
-        array $nodes,
+        array $roots,
         string $childrenKey,
         ?string $isLastKey,
-        array $visited,
         array $checked,
         array $disabled,
     ): array {
         $result = [];
+        $stack  = [[
+            'nodes'    => $roots,
+            'pos'      => 0,
+            'visited'  => [],
+            'item'     => null,
+            'children' => [],
+        ]];
 
-        foreach ($nodes as $node) {
-            $id = $node->idKey();
-            if (isset($visited[$id])) {
+        while ($stack !== []) {
+            $top = count($stack) - 1;
+
+            if ($stack[$top]['pos'] >= count($stack[$top]['nodes'])) {
+                $frame = $stack[$top];
+                array_pop($stack);
+
+                if ($frame['item'] === null) {
+                    $result = $frame['children'];
+                    continue;
+                }
+
+                $isLast = $frame['children'] === [];
+                $item   = $frame['item'];
+                if (!$isLast) {
+                    $item[$childrenKey] = $frame['children'];
+                }
+                if ($isLastKey !== null && $isLastKey !== '') {
+                    $item[$isLastKey] = $isLast;
+                }
+                $stack[count($stack) - 1]['children'][] = $item;
                 continue;
             }
-            $next = $visited + [$id => true];
 
-            $children    = $this->build($this->index->childrenOf($node->id), $childrenKey, $isLastKey, $next, $checked, $disabled);
-            $item        = $this->normalize($node, $checked, $disabled);
-            $isLast      = $children === [];
-            if (!$isLast) {
-                $item[$childrenKey] = $children;
+            $node = $stack[$top]['nodes'][$stack[$top]['pos']++];
+            $id   = $node->idKey();
+            if (isset($stack[$top]['visited'][$id])) {
+                continue;
             }
-            if ($isLastKey !== null && $isLastKey !== '') {
-                $item[$isLastKey] = $isLast;
-            }
-            $result[] = $item;
+
+            $stack[] = [
+                'nodes'    => $this->index->childrenOf($node->id),
+                'pos'      => 0,
+                'visited'  => $stack[$top]['visited'] + [$id => true],
+                'item'     => $this->normalize($node, $checked, $disabled),
+                'children' => [],
+            ];
         }
 
         return $result;
     }
 
-    /**
-     * @param list<Node> $nodes
-     * @param array<string, true> $visited
-     * @param list<array> $rows
-     * @param array<string, true> $checked
-     * @param array<string, true> $disabled
-     * @return bool 当前层是否产生了后代节点
-     */
+    /** @param array<string, true> $checked @param array<string, true> $disabled */
     private function walk(
-        array $nodes,
+        array $roots,
         string $pidKey,
         ?string $isParentKey,
         ?string $isLastKey,
-        array &$rows,
-        array $visited,
         array $checked,
         array $disabled,
-    ): bool {
-        $hasNodes = false;
+    ): array {
+        $rows  = [];
+        $stack = [[
+            'nodes'    => $roots,
+            'pos'      => 0,
+            'visited'  => [],
+            'emitted'  => 0,
+            'rowIndex' => null,
+        ]];
 
-        foreach ($nodes as $node) {
-            $id = $node->idKey();
-            if (isset($visited[$id])) {
+        while ($stack !== []) {
+            $top = count($stack) - 1;
+
+            if ($stack[$top]['pos'] >= count($stack[$top]['nodes'])) {
+                $frame = $stack[$top];
+                array_pop($stack);
+
+                if ($frame['rowIndex'] !== null) {
+                    $hasChildren = $frame['emitted'] > 0;
+                    if ($isParentKey !== null && $isParentKey !== '') {
+                        $rows[$frame['rowIndex']][$isParentKey] = $hasChildren;
+                    }
+                    if ($isLastKey !== null && $isLastKey !== '') {
+                        $rows[$frame['rowIndex']][$isLastKey] = !$hasChildren;
+                    }
+                }
                 continue;
             }
-            $hasNodes = true;
-            $next = $visited + [$id => true];
+
+            $node = $stack[$top]['nodes'][$stack[$top]['pos']++];
+            $id   = $node->idKey();
+            if (isset($stack[$top]['visited'][$id])) {
+                continue;
+            }
 
             $row = $this->normalize($node, $checked, $disabled);
             if ($pidKey !== $this->config->pid) {
@@ -142,28 +173,20 @@ final readonly class TreeBuilder
             }
             $row[$pidKey] = $node->pid;
 
-            $index = count($rows);
+            $index  = count($rows);
             $rows[] = $row;
-            $children = $this->walk(
-                $this->index->childrenOf($node->id),
-                $pidKey,
-                $isParentKey,
-                $isLastKey,
-                $rows,
-                $next,
-                $checked,
-                $disabled
-            );
+            $stack[$top]['emitted']++;
 
-            if ($isParentKey !== null && $isParentKey !== '') {
-                $rows[$index][$isParentKey] = $children;
-            }
-            if ($isLastKey !== null && $isLastKey !== '') {
-                $rows[$index][$isLastKey] = !$children;
-            }
+            $stack[] = [
+                'nodes'    => $this->index->childrenOf($node->id),
+                'pos'      => 0,
+                'visited'  => $stack[$top]['visited'] + [$id => true],
+                'emitted'  => 0,
+                'rowIndex' => $index,
+            ];
         }
 
-        return $hasNodes;
+        return $rows;
     }
 
     /** 补充 Layui 默认的 id / title / checked / disabled 字段 */
@@ -194,16 +217,11 @@ final readonly class TreeBuilder
         return $data;
     }
 
-    /**
-     * @param list<int|string> $selectedIds
-     * @param list<int|string> $disabledIds
-     * @param list<?string> $outputKeys
-     * @return array{0: array<string, true>, 1: array<string, true>}
-     */
+    /** @param array<string, true> $checked @param array<string, true> $disabled */
     private function resolveState(array $selectedIds, array $disabledIds, array $outputKeys): array
     {
-        $checked  = self::normalizeIds($selectedIds, 'selectedIds');
-        $disabled = self::normalizeIds($disabledIds, 'disabledIds');
+        $checked  = array_fill_keys($selectedIds, true);
+        $disabled = array_fill_keys($disabledIds, true);
         Arr::assertDistinctKeys(
             [...$outputKeys, ...$this->stateKeys($checked !== [], $disabled !== [])],
             'tree output'
@@ -224,22 +242,6 @@ final readonly class TreeBuilder
         }
 
         return $keys;
-    }
-
-    /** @param list<int|string> $ids @return array<string, true> */
-    private static function normalizeIds(array $ids, string $name): array
-    {
-        $result = [];
-        foreach ($ids as $id) {
-            if (!(is_int($id) || (is_string($id) && $id !== ''))) {
-                throw new InvalidArgumentException(
-                    sprintf('Tree %s ids must be non-empty int or string.', $name)
-                );
-            }
-            $result[(string) $id] = true;
-        }
-
-        return $result;
     }
 
     private static function toBool(mixed $value, string $field, string $id): bool

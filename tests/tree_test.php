@@ -364,4 +364,37 @@ TestCase::same('combined selected/disabled values',
     [array_column($combined, 'checked'), array_column($combined, 'disabled')],
     [[true, false, false], [false, false, true]]);
 
+// 严格选项类型校验（拒绝 'false' / 嵌套数组等隐式转换）
+TestCase::throws('render tree must be boolean', InvalidArgumentException::class,
+    static fn () => RenderOptions::fromArray(['tree' => 'false']));
+TestCase::throws('render selected rejects nested arrays', InvalidArgumentException::class,
+    static fn () => RenderOptions::fromArray(['selected' => [[]]]));
+TestCase::throws('render href rejects scalar', InvalidArgumentException::class,
+    static fn () => RenderOptions::fromArray(['href' => 123]));
+TestCase::throws('tree output childrenKey rejects int', InvalidArgumentException::class,
+    static fn () => TreeOutputOptions::fromArray(['childrenKey' => 123]));
+TestCase::throws('tree config id rejects int', InvalidArgumentException::class,
+    static fn () => TreeConfig::fromArray(['id' => 123]));
+
+// 深链（3000 层）：构建与 HTML 渲染均为迭代式，不依赖 PHP 调用栈深度
+$depth    = 3000;
+$deepRows = [['id' => 1, 'pid' => 0, 'title' => 'N1']];
+for ($i = 2; $i <= $depth; $i++) {
+    $deepRows[] = ['id' => $i, 'pid' => $i - 1, 'title' => "N{$i}"];
+}
+$deepSource = TreeSource::from($deepRows);
+$cursor     = (new LayuiTree($deepSource))->toTree()[0];
+for ($i = 2; $i <= $depth; $i++) {
+    $cursor = $cursor['children'][0];
+}
+TestCase::same('deep chain nested leaf', [$cursor['id'], $cursor['is_last']], [$depth, true]);
+$deepFlat = (new LayuiTreeTable($deepSource))->toTreeTable();
+TestCase::same('deep chain flat rows', [count($deepFlat), $deepFlat[$depth - 1]['id'], $deepFlat[$depth - 1]['is_last']],
+    [$depth, $depth, true]);
+$htmlDepth = array_slice($deepRows, 0, 800);
+$htmlSource = TreeSource::from($htmlDepth);
+TestCase::contains('deep chain menu html', (new LayuiMenu($htmlSource))->toMenu(), 'N800');
+TestCase::contains('deep chain nav html', (new LayuiNav($htmlSource))->toNav(), 'N800');
+TestCase::contains('deep chain select html', (new LayuiSelect($htmlSource))->toSelect(), 'N800');
+
 TestCase::finish();

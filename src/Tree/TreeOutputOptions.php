@@ -6,10 +6,11 @@ namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Initearth\ThinkLayuiHelper\Config\ComponentConfig;
 use Initearth\ThinkLayuiHelper\Support\Arr;
+use Initearth\ThinkLayuiHelper\Support\Values;
 use InvalidArgumentException;
 
 /**
- * LayuiTree 输出选项（toTree / toTreeTable 共用）
+ * LayuiTree / LayuiTreeTable 输出选项（共用）
  */
 final readonly class TreeOutputOptions
 {
@@ -33,10 +34,6 @@ final readonly class TreeOutputOptions
             'tree output option'
         );
 
-        $pidKey = $options['pidKey'] ?? 'parentId';
-        if (!is_string($pidKey)) {
-            throw new InvalidArgumentException('Tree output option pidKey must be a string.');
-        }
         $rootPid = $options['rootPid'] ?? null;
         if ($rootPid !== null && !(is_int($rootPid) || (is_string($rootPid) && $rootPid !== ''))) {
             throw new InvalidArgumentException('Tree output option rootPid must be a non-empty int or string, or null.');
@@ -44,11 +41,11 @@ final readonly class TreeOutputOptions
 
         return new self(
             rootPid: $rootPid,
-            childrenKey: self::stringOrNull($options, 'childrenKey'),
-            isLastKey: self::stringOrNull($options, 'isLastKey'),
-            pidKey: $pidKey,
+            childrenKey: self::nullableString($options, 'childrenKey'),
+            isLastKey: self::nullableString($options, 'isLastKey'),
+            pidKey: Values::string($options['pidKey'] ?? 'parentId', 'Tree output option pidKey'),
             isParentKey: array_key_exists('isParentKey', $options)
-                ? self::stringOrNull($options, 'isParentKey')
+                ? self::nullableString($options, 'isParentKey')
                 : 'isParent',
         );
     }
@@ -59,15 +56,8 @@ final readonly class TreeOutputOptions
         return self::fromArray(ComponentConfig::section($component, $options));
     }
 
-    private static function stringOrNull(array $options, string $key): ?string
+    private static function nullableString(array $options, string $key): ?string
     {
-        if (!array_key_exists($key, $options) || $options[$key] === null) {
-            return null;
-        }
-        if (!is_string($options[$key])) {
-            throw new InvalidArgumentException("Tree output option {$key} must be a string or null.");
-        }
-
-        return $options[$key];
+        return Values::string($options[$key] ?? null, "Tree output option {$key}", true);
     }
 }

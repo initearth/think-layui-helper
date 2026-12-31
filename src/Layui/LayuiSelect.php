@@ -20,7 +20,11 @@ final class LayuiSelect extends AbstractTreeComponent
      */
     public function toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
     {
-        $nodes = $this->source->builder()->toTree(TreeOutputOptions::fromArray(), $selectedIds, $disabledIds);
+        $nodes = $this->source->builder()->toTree(
+            TreeOutputOptions::fromArray(),
+            $this->stateIds($selectedIds, 'selectedIds'),
+            $this->stateIds($disabledIds, 'disabledIds')
+        );
 
         return (new SelectRenderer($this->config()))->render(
             $nodes,

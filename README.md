@@ -197,12 +197,12 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 
 - **组件化目录与独立配置**：`src/Layui/` 下每个 Layui 组件一个独立入口类（`LayuiTree`、`LayuiTreeTable`、`LayuiMenu`、`LayuiNav`、`LayuiSelect`、`LayuiTable`），共享 `TreeSource` 与 `AbstractTreeComponent`；`config/layui_helper.php` 为每个组件提供独立配置段。
 - **统一输出签名**：五个树形输出方法统一为 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，由只读 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验。
-- **不可变数据源**：只读配置对象，无全局单例；一次线性建索引、预缓存根列表，迭代式后代遍历，循环引用安全，默认树数据缓存复用。
+- **不可变数据源与全链路迭代**：只读配置对象，无全局单例；一次线性建索引、预缓存根列表，树构建与 HTML 渲染全部使用显式栈迭代（无递归深度限制），循环引用安全；默认树数据缓存按输出选项键控，配置变化后自动刷新。
 - **最终栏目标识与节点状态**：`toTree()` / `toTreeTable()` 输出 `is_last`、`checked`、`disabled`，`selectedIds` / `disabledIds` 统一驱动五个输出方法。
 - **Layui 2 组件适配**：`tree` / `treeTable` / `menu` / `nav` / `form select`（搜索、分组、可创建选项）。
 - **表格服务端封装**：响应、分页/排序/搜索参数解析、列配置与 `table.render` 脚本生成。
 - **响应协议同步**：响应字段支持 `rows.item` 等点路径，前端自动获得 `response` / `request` / `parseData`。
-- **严格校验**：未知配置键、非法路径与非法参数立即抛错；HTML 输出始终转义。
+- **严格校验**：`Support\Values` 拒绝隐式类型转换；未知配置键、非法路径与非法参数立即抛错，HTML 输出始终转义。
 
 ## 文档
 
@@ -230,7 +230,7 @@ src/
     LayuiSelect.php
     LayuiTable.php
   Config/                  # ComponentConfig 与只读 TreeConfig / TableConfig
-  Support/                 # Arr 点路径、Html 转义
+  Support/                 # Arr 点路径、Html 转义、Values 严格值校验
   Tree/                    # TreeSource、AbstractTreeComponent、索引、输出选项与渲染器
   Table/                   # 响应、请求解析、列配置与脚本渲染
 tests/                     # 自测脚本

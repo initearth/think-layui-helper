@@ -7,6 +7,8 @@ namespace Initearth\ThinkLayuiHelper\Tree;
 use Closure;
 use Initearth\ThinkLayuiHelper\Config\ComponentConfig;
 use Initearth\ThinkLayuiHelper\Support\Arr;
+use Initearth\ThinkLayuiHelper\Support\Values;
+use InvalidArgumentException;
 
 /**
  * menu / nav HTML 渲染选项
@@ -35,16 +37,28 @@ final readonly class RenderOptions
             'render option'
         );
 
+        $href = $options['href'] ?? 'javascript:;';
+        if (!is_string($href) && !$href instanceof Closure) {
+            throw new InvalidArgumentException('Render option href must be a string or a Closure.');
+        }
+
+        $expanded = $options['expanded'] ?? false;
+        if (is_bool($expanded)) {
+            $expanded = Values::bool($expanded, 'Render option expanded');
+        } else {
+            $expanded = Values::idOrList($expanded, 'Render option expanded');
+        }
+
         return new self(
-            id: array_key_exists('id', $options) && $options['id'] !== null ? (string) $options['id'] : null,
-            filter: array_key_exists('filter', $options) && $options['filter'] !== null ? (string) $options['filter'] : null,
-            class: (string) ($options['class'] ?? ''),
-            href: $options['href'] ?? 'javascript:;',
-            selected: $options['selected'] ?? null,
-            expanded: $options['expanded'] ?? false,
-            tree: (bool) ($options['tree'] ?? false),
-            side: (bool) ($options['side'] ?? false),
-            accordion: (bool) ($options['accordion'] ?? false),
+            id: Values::string($options['id'] ?? null, 'Render option id', true),
+            filter: Values::string($options['filter'] ?? null, 'Render option filter', true),
+            class: Values::string($options['class'] ?? '', 'Render option class') ?? '',
+            href: $href,
+            selected: Values::idOrList($options['selected'] ?? null, 'Render option selected'),
+            expanded: $expanded,
+            tree: Values::bool($options['tree'] ?? false, 'Render option tree'),
+            side: Values::bool($options['side'] ?? false, 'Render option side'),
+            accordion: Values::bool($options['accordion'] ?? false, 'Render option accordion'),
         );
     }
 

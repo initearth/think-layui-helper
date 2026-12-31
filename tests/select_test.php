@@ -130,5 +130,9 @@ TestCase::throws('lay-search value must be bool', InvalidArgumentException::clas
     static fn () => SelectOptions::fromArray(['search' => ['fuzzy' => 'yes']]));
 TestCase::throws('unknown select option', InvalidArgumentException::class,
     static fn () => SelectOptions::fromArray(['escape' => false]));
+TestCase::throws('select creatable must be boolean', InvalidArgumentException::class,
+    static fn () => SelectOptions::fromArray(['search' => true, 'creatable' => 'true']));
+TestCase::throws('select search must be boolean or array', InvalidArgumentException::class,
+    static fn () => SelectOptions::fromArray(['search' => 'true']));
 
 TestCase::finish();

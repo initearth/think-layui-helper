@@ -24,8 +24,8 @@ final class LayuiTreeTable extends AbstractTreeComponent
     ): array {
         return $this->source->builder()->toTreeTable(
             TreeOutputOptions::fromApp('layui_tree_table', $options),
-            $selectedIds,
-            $disabledIds
+            $this->stateIds($selectedIds, 'selectedIds'),
+            $this->stateIds($disabledIds, 'disabledIds')
         );
     }
 }

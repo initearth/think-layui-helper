@@ -112,7 +112,7 @@ return [
 ];
 ```
 
-`TreeConfig` / `TableConfig` 及各类选项对象均为只读值对象，未知配置键、空字段名、重复字段名、非法路径或非法数值会抛出 `InvalidArgumentException`。`Service::register()` 使用包默认配置按配置段递归补齐应用配置中缺失的键，用户配置优先。
+`TreeConfig` / `TableConfig` 及各类选项对象均为只读值对象，通过 `Support\Values` 严格校验类型（布尔项必须为 `bool`、数值项必须为 `int`、字符串项必须为 `string` 或 `null`，不做隐式转换）；未知配置键、空字段名、重复字段名、非法路径或非法数值均抛出 `InvalidArgumentException`。`Service::register()` 使用包默认配置按配置段递归补齐应用配置中缺失的键，用户配置优先。
 
 调用方法时传入的 `$options` 始终优先于对应配置段；`Config\ComponentConfig` 负责读取配置段并合并覆盖值。
 

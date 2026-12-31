@@ -21,7 +21,11 @@ final class LayuiNav extends AbstractTreeComponent
      */
     public function toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string
     {
-        $nodes = $this->source->builder()->toTree(TreeOutputOptions::fromArray(), $selectedIds, $disabledIds);
+        $nodes = $this->source->builder()->toTree(
+            TreeOutputOptions::fromArray(),
+            $this->stateIds($selectedIds, 'selectedIds'),
+            $this->stateIds($disabledIds, 'disabledIds')
+        );
 
         return (new NavRenderer($this->config()))->render(
             $nodes,

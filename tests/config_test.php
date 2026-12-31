@@ -108,6 +108,15 @@ TestCase::same('layui_tree option overrides config', [
 TestCase::same('layui_tree config rootPid excludes orphans',
     array_column((new LayuiTree([['id' => 3, 'pid' => 99, 'title' => 'O']]))->toTree(), 'id'), []);
 
+// 同一实例在配置变化后不返回过期的默认树缓存
+$cachedTree = new LayuiTree($rows);
+TestCase::same('cached tree uses initial config',
+    array_key_exists('nodes', $cachedTree->toTree()[0]), true);
+Config::set(['layui_tree' => ['childrenKey' => 'sub']], 'layui_helper');
+TestCase::same('cached tree refreshes on config change',
+    [array_key_exists('nodes', $cachedTree->toTree()[0]), array_key_exists('sub', $cachedTree->toTree()[0])],
+    [false, true]);
+
 $tableData = (new LayuiTreeTable($rows))->toTreeTable();
 TestCase::same('layui_tree_table config keys', array_keys($tableData[0]),
     ['id', 'pid', 'title', 'checked', 'disabled', 'leaf']);

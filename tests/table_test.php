@@ -153,6 +153,8 @@ TestCase::throws('script rejects non-serializable value', JsonException::class,
 TestCase::same('table config with', TableConfig::fromApp()->with(['statusName' => 'status'])->statusName, 'status');
 TestCase::throws('table config rejects unknown key', InvalidArgumentException::class,
     static fn () => TableConfig::fromArray(['unknown' => 1]));
+TestCase::throws('table limit must be integer', InvalidArgumentException::class,
+    static fn () => TableConfig::fromArray(['limit' => '10']));
 
 // Layui 2 demo3.json：嵌套响应结构 + parseData 归一化
 $demo3 = [

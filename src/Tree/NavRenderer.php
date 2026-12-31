@@ -25,66 +25,71 @@ final class NavRenderer extends HtmlRenderer
             $options,
             $options->accordion
         ) . ">\n"
-            . $this->renderItems($nodes, $childrenKey, $options, 1)
+            . $this->renderItems($nodes, $childrenKey, $options)
             . "</ul>\n";
     }
 
-    private function renderItems(array $nodes, string $childrenKey, RenderOptions $options, int $level): string
+    /** @param list<array> $nodes */
+    private function renderItems(array $nodes, string $childrenKey, RenderOptions $options): string
     {
         $html       = '';
-        $indent     = str_repeat('  ', $level);
         $idField    = $this->config->id;
         $titleField = $this->config->title;
+        $stack      = [['nodes' => $nodes, 'pos' => 0, 'level' => 1, 'mode' => 'li', 'close' => '']];
 
-        foreach ($nodes as $node) {
-            $id       = $node[$idField] ?? '';
-            $title    = (string) ($node[$titleField] ?? '');
-            $children = $node[$childrenKey] ?? [];
-            $classes  = $this->classes($id, $node, $options, $children !== [], 'layui-nav-item');
-            $disabled = !empty($node['disabled']);
-
-            $href = $this->hrefFor($node, $options, $disabled);
-            $html .= $indent . '<li class="' . implode(' ', $classes) . "\">\n";
-            $html .= $indent . '  <a href="' . $this->e($href) . '">'
-                . $this->e($title) . "</a>\n";
-
-            if ($children !== []) {
-                $html .= $indent . "  <dl class=\"layui-nav-child\">\n"
-                    . $this->renderChildren($children, $childrenKey, $options, $level + 1)
-                    . $indent . "  </dl>\n";
+        while ($stack !== []) {
+            $top = count($stack) - 1;
+            if ($stack[$top]['pos'] >= count($stack[$top]['nodes'])) {
+                $html .= $stack[$top]['close'];
+                array_pop($stack);
+                continue;
             }
 
-            $html .= $indent . "</li>\n";
-        }
-
-        return $html;
-    }
-
-    private function renderChildren(array $nodes, string $childrenKey, RenderOptions $options, int $level): string
-    {
-        $html       = '';
-        $indent     = str_repeat('  ', $level);
-        $idField    = $this->config->id;
-        $titleField = $this->config->title;
-
-        foreach ($nodes as $node) {
+            $pos      = $stack[$top]['pos']++;
+            $frame    = $stack[$top];
+            $node     = $frame['nodes'][$pos];
+            $indent   = str_repeat('  ', $frame['level']);
             $id       = $node[$idField] ?? '';
             $title    = (string) ($node[$titleField] ?? '');
             $children = $node[$childrenKey] ?? [];
-
             $disabled = !empty($node['disabled']);
-            $classes  = $this->classes($id, $node, $options, false);
+            $href     = $this->hrefFor($node, $options, $disabled);
 
-            $href = $this->hrefFor($node, $options, $disabled);
+            if ($frame['mode'] === 'li') {
+                $classes = $this->classes($id, $node, $options, $children !== [], 'layui-nav-item');
+                $html .= $indent . '<li class="' . implode(' ', $classes) . "\">\n";
+                $html .= $indent . '  <a href="' . $this->e($href) . '">' . $this->e($title) . "</a>\n";
+
+                if ($children !== []) {
+                    $html .= $indent . "  <dl class=\"layui-nav-child\">\n";
+                    $stack[] = [
+                        'nodes' => $children,
+                        'pos'   => 0,
+                        'level' => $frame['level'] + 1,
+                        'mode'  => 'dd',
+                        'close' => $indent . "  </dl>\n" . $indent . "</li>\n",
+                    ];
+                } else {
+                    $html .= $indent . "</li>\n";
+                }
+                continue;
+            }
+
+            $classes = $this->classes($id, $node, $options, false);
             $html .= $indent . '<dd';
             if ($classes !== []) {
                 $html .= ' class="' . implode(' ', $classes) . '"';
             }
-            $html .= '><a href="' . $this->e($href) . '">'
-                . $this->e($title) . "</a></dd>\n";
+            $html .= '><a href="' . $this->e($href) . '">' . $this->e($title) . "</a></dd>\n";
 
             if ($children !== []) {
-                $html .= $this->renderChildren($children, $childrenKey, $options, $level);
+                $stack[] = [
+                    'nodes' => $children,
+                    'pos'   => 0,
+                    'level' => $frame['level'],
+                    'mode'  => 'dd',
+                    'close' => '',
+                ];
             }
         }
 

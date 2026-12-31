@@ -19,18 +19,34 @@ final class MenuRenderer extends HtmlRenderer
             . "</ul>\n";
     }
 
+    /** @param list<array> $nodes */
     private function renderItems(array $nodes, string $childrenKey, RenderOptions $options, int $level): string
     {
-        $html       = '';
-        $indent     = str_repeat('  ', $level);
-        $idField    = $this->config->id;
+        $html  = '';
+        $stack = [['nodes' => $nodes, 'pos' => 0, 'level' => $level, 'hasChildren' => false, 'root' => true]];
+        $idField = $this->config->id;
         $titleField = $this->config->title;
 
-        foreach ($nodes as $node) {
-            $id         = $node[$idField] ?? '';
-            $title      = (string) ($node[$titleField] ?? '');
-            $children   = $node[$childrenKey] ?? [];
-            $classes    = [];
+        while ($stack !== []) {
+            $top = count($stack) - 1;
+            if ($stack[$top]['pos'] >= count($stack[$top]['nodes'])) {
+                $frame  = $stack[$top];
+                array_pop($stack);
+                if ($frame['root']) {
+                    continue;
+                }
+                $indent = str_repeat('  ', $frame['level']);
+                $html  .= ($frame['hasChildren'] ? $indent . "  </ul>\n" : '')
+                    . $indent . "</li>\n";
+                continue;
+            }
+
+            $node    = $stack[$top]['nodes'][$stack[$top]['pos']++];
+            $indent  = str_repeat('  ', $stack[$top]['level']);
+            $id      = $node[$idField] ?? '';
+            $title   = (string) ($node[$titleField] ?? '');
+            $children = $node[$childrenKey] ?? [];
+            $classes = [];
             $layOptions = ['id' => $id];
 
             if ($children !== []) {
@@ -45,7 +61,7 @@ final class MenuRenderer extends HtmlRenderer
             }
             $disabled = !empty($node['disabled']);
             if ($disabled) {
-                $classes[]           = 'layui-disabled';
+                $classes[]              = 'layui-disabled';
                 $layOptions['disabled'] = true;
             }
 
@@ -60,18 +76,21 @@ final class MenuRenderer extends HtmlRenderer
                 $html .= $this->e($title);
             } else {
                 $href = $this->hrefFor($node, $options, $disabled);
-                $html .= '<a href="' . $this->e($href) . '">'
-                    . $this->e($title) . '</a>';
+                $html .= '<a href="' . $this->e($href) . '">' . $this->e($title) . '</a>';
             }
             $html .= "</div>\n";
 
             if ($children !== []) {
-                $html .= $indent . "  <ul>\n"
-                    . $this->renderItems($children, $childrenKey, $options, $level + 2)
-                    . $indent . "  </ul>\n";
+                $html .= $indent . "  <ul>\n";
+                $stack[$top]['hasChildren'] = true;
+                $stack[] = [
+                    'nodes'       => $children,
+                    'pos'         => 0,
+                    'level'       => $stack[$top]['level'] + 2,
+                    'hasChildren' => false,
+                    'root'        => false,
+                ];
             }
-
-            $html .= $indent . "</li>\n";
         }
 
         return $html;

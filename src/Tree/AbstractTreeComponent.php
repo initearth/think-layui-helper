@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Initearth\ThinkLayuiHelper\Config\TreeConfig;
+use Initearth\ThinkLayuiHelper\Support\Values;
 
 /**
  * Layui 树形组件入口的公共基类：持有共享 TreeSource，统一构造、不可变更新与节点查询
@@ -81,5 +82,11 @@ abstract class AbstractTreeComponent
     public function ancestorIdsOf(int|string $id, bool $includeSelf = false): array
     {
         return $this->source->ancestorIdsOf($id, $includeSelf);
+    }
+
+    /** @return list<string> */
+    protected function stateIds(array $ids, string $name): array
+    {
+        return Values::idList($ids, "Tree {$name}");
     }
 }

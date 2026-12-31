@@ -6,6 +6,7 @@ namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Initearth\ThinkLayuiHelper\Config\ComponentConfig;
 use Initearth\ThinkLayuiHelper\Support\Arr;
+use Initearth\ThinkLayuiHelper\Support\Values;
 use InvalidArgumentException;
 
 /**
@@ -39,9 +40,7 @@ final readonly class SelectOptions
         if (is_array($search)) {
             Arr::assertKnownKeys($search, ['caseSensitive', 'fuzzy'], 'lay-search option');
             foreach ($search as $key => $value) {
-                if (!is_bool($value)) {
-                    throw new InvalidArgumentException("lay-search.{$key} must be a boolean.");
-                }
+                Values::bool($value, "lay-search.{$key}");
             }
         }
     }
@@ -55,24 +54,34 @@ final readonly class SelectOptions
         ], 'select option');
 
         $stringOrNull = static fn (string $key): ?string =>
-            array_key_exists($key, $options) && $options[$key] !== null ? (string) $options[$key] : null;
+            Values::string($options[$key] ?? null, "Select option {$key}", true);
+
+        $search = $options['search'] ?? false;
+        if (is_array($search)) {
+            Arr::assertKnownKeys($search, ['caseSensitive', 'fuzzy'], 'lay-search option');
+            foreach ($search as $key => $value) {
+                Values::bool($value, "lay-search.{$key}");
+            }
+        } else {
+            $search = Values::bool($search, 'Select option search');
+        }
 
         return new self(
             name: $stringOrNull('name'),
             id: $stringOrNull('id'),
-            class: (string) ($options['class'] ?? ''),
+            class: Values::string($options['class'] ?? '', 'Select option class') ?? '',
             filter: $stringOrNull('filter'),
-            placeholder: (string) ($options['placeholder'] ?? ''),
-            search: $options['search'] ?? false,
-            creatable: (bool) ($options['creatable'] ?? false),
-            disabled: (bool) ($options['disabled'] ?? false),
-            selected: $options['selected'] ?? null,
-            disabledOptions: $options['disabledOptions'] ?? null,
+            placeholder: Values::string($options['placeholder'] ?? '', 'Select option placeholder') ?? '',
+            search: $search,
+            creatable: Values::bool($options['creatable'] ?? false, 'Select option creatable'),
+            disabled: Values::bool($options['disabled'] ?? false, 'Select option disabled'),
+            selected: Values::idOrList($options['selected'] ?? null, 'Select option selected'),
+            disabledOptions: Values::idOrList($options['disabledOptions'] ?? null, 'Select option disabledOptions'),
             verify: $stringOrNull('verify'),
             reqtext: $stringOrNull('reqtext'),
             appendTo: $stringOrNull('appendTo'),
             appendPosition: $stringOrNull('appendPosition'),
-            groupSelectable: (bool) ($options['groupSelectable'] ?? false),
+            groupSelectable: Values::bool($options['groupSelectable'] ?? false, 'Select option groupSelectable'),
             valueField: $stringOrNull('valueField'),
         );
     }

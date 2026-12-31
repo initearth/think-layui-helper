@@ -22,7 +22,7 @@ final class SelectRenderer extends HtmlRenderer
         if ($options->placeholder !== '') {
             $html .= '  <option value="">' . $this->e($options->placeholder) . "</option>\n";
         }
-        $html .= $this->renderNodes($nodes, $childrenKey, $options, 1);
+        $html .= $this->renderNodes($nodes, $childrenKey, $options);
 
         return $html . "</select>\n";
     }
@@ -62,31 +62,43 @@ final class SelectRenderer extends HtmlRenderer
         return $attrs === [] ? '' : ' ' . implode(' ', $attrs);
     }
 
-    private function renderNodes(
-        array $nodes,
-        string $childrenKey,
-        SelectOptions $options,
-        int $level,
-        bool $inGroup = false,
-    ): string {
+    /** @param list<array> $nodes */
+    private function renderNodes(array $nodes, string $childrenKey, SelectOptions $options): string
+    {
         $html       = '';
-        $indent     = str_repeat('  ', $level);
         $valueField = $options->valueField ?? $this->config->id;
         $titleField = $this->config->title;
+        $stack      = [['nodes' => $nodes, 'pos' => 0, 'level' => 1, 'inGroup' => false, 'close' => '']];
 
-        foreach ($nodes as $node) {
+        while ($stack !== []) {
+            $top = count($stack) - 1;
+            if ($stack[$top]['pos'] >= count($stack[$top]['nodes'])) {
+                $html .= $stack[$top]['close'];
+                array_pop($stack);
+                continue;
+            }
+
+            $pos      = $stack[$top]['pos']++;
+            $frame    = $stack[$top];
+            $node     = $frame['nodes'][$pos];
+            $indent   = str_repeat('  ', $frame['level']);
             $value    = (string) ($node[$valueField] ?? '');
             $title    = (string) ($node[$titleField] ?? '');
             $children = $node[$childrenKey] ?? [];
 
-            if ($children !== [] && !$inGroup) {
+            if ($children !== [] && !$frame['inGroup']) {
                 if ($options->groupSelectable) {
                     $html .= $this->option($indent, $value, $title, $node, $options);
                 }
                 $html .= $indent . '<optgroup label="' . $this->e($title) . '"'
-                    . (!empty($node['disabled']) ? ' disabled' : '') . ">\n"
-                    . $this->renderNodes($children, $childrenKey, $options, $level + 1, true)
-                    . $indent . "</optgroup>\n";
+                    . (!empty($node['disabled']) ? ' disabled' : '') . ">\n";
+                $stack[] = [
+                    'nodes'   => $children,
+                    'pos'     => 0,
+                    'level'   => $frame['level'] + 1,
+                    'inGroup' => true,
+                    'close'   => $indent . "</optgroup>\n",
+                ];
                 continue;
             }
 
@@ -94,7 +106,13 @@ final class SelectRenderer extends HtmlRenderer
                 if ($options->groupSelectable) {
                     $html .= $this->option($indent, $value, $title, $node, $options);
                 }
-                $html .= $this->renderNodes($children, $childrenKey, $options, $level, true);
+                $stack[] = [
+                    'nodes'   => $children,
+                    'pos'     => 0,
+                    'level'   => $frame['level'],
+                    'inGroup' => true,
+                    'close'   => '',
+                ];
                 continue;
             }
 

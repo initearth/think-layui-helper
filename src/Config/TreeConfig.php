@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Config;
 
 use Initearth\ThinkLayuiHelper\Support\Arr;
+use Initearth\ThinkLayuiHelper\Support\Values;
 use InvalidArgumentException;
 
 /**
@@ -39,13 +40,13 @@ final readonly class TreeConfig
         Arr::assertKnownKeys($config, ['id', 'pid', 'title', 'children', 'is_last', 'checked', 'disabled'], 'tree');
 
         return new self(
-            id: (string) ($config['id'] ?? 'id'),
-            pid: (string) ($config['pid'] ?? 'pid'),
-            title: (string) ($config['title'] ?? 'title'),
-            children: (string) ($config['children'] ?? 'children'),
-            isLast: (string) ($config['is_last'] ?? 'is_last'),
-            checked: (string) ($config['checked'] ?? 'checked'),
-            disabled: (string) ($config['disabled'] ?? 'disabled'),
+            id: Values::string($config['id'] ?? 'id', 'tree.id'),
+            pid: Values::string($config['pid'] ?? 'pid', 'tree.pid'),
+            title: Values::string($config['title'] ?? 'title', 'tree.title'),
+            children: Values::string($config['children'] ?? 'children', 'tree.children'),
+            isLast: Values::string($config['is_last'] ?? 'is_last', 'tree.is_last'),
+            checked: Values::string($config['checked'] ?? 'checked', 'tree.checked'),
+            disabled: Values::string($config['disabled'] ?? 'disabled', 'tree.disabled'),
         );
     }
 

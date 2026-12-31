@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Config;
 
 use Initearth\ThinkLayuiHelper\Support\Arr;
+use Initearth\ThinkLayuiHelper\Support\Values;
 use InvalidArgumentException;
 
 /**
@@ -57,21 +58,21 @@ final readonly class TableConfig
         $values = array_replace(self::defaults(), $config);
 
         return new self(
-            statusName: (string) $values['statusName'],
-            statusCode: (int) $values['statusCode'],
-            msgName: (string) $values['msgName'],
-            msg: (string) $values['msg'],
-            countName: (string) $values['countName'],
-            dataName: (string) $values['dataName'],
-            pageName: (string) $values['pageName'],
-            limitName: (string) $values['limitName'],
-            page: (int) $values['page'],
-            limit: (int) $values['limit'],
-            maxLimit: (int) $values['maxLimit'],
-            fieldName: (string) $values['fieldName'],
-            orderName: (string) $values['orderName'],
-            defaultField: (string) $values['defaultField'],
-            defaultOrder: (string) $values['defaultOrder'],
+            statusName: Values::string($values['statusName'], 'table.statusName'),
+            statusCode: Values::int($values['statusCode'], 'table.statusCode'),
+            msgName: Values::string($values['msgName'], 'table.msgName'),
+            msg: Values::string($values['msg'], 'table.msg'),
+            countName: Values::string($values['countName'], 'table.countName'),
+            dataName: Values::string($values['dataName'], 'table.dataName'),
+            pageName: Values::string($values['pageName'], 'table.pageName'),
+            limitName: Values::string($values['limitName'], 'table.limitName'),
+            page: Values::int($values['page'], 'table.page'),
+            limit: Values::int($values['limit'], 'table.limit'),
+            maxLimit: Values::int($values['maxLimit'], 'table.maxLimit'),
+            fieldName: Values::string($values['fieldName'], 'table.fieldName'),
+            orderName: Values::string($values['orderName'], 'table.orderName'),
+            defaultField: Values::string($values['defaultField'], 'table.defaultField'),
+            defaultOrder: Values::string($values['defaultOrder'], 'table.defaultOrder'),
         );
     }
 

@@ -20,6 +20,7 @@ src/
   Support/
     Arr.php                  # 数组点路径与配置键校验
     Html.php                 # HTML / JSON 属性转义
+    Values.php               # 配置与选项的严格值校验
   Tree/
     TreeSource.php           # 不可变共享数据源（索引 + 构建器 + 节点查询）
     AbstractTreeComponent.php# 树形组件公共基类（构造、不可变更新、节点查询）
@@ -54,9 +55,9 @@ docs/                        # VitePress 文档站
 - **组件入口独立**：`src/Layui/` 中每个文件只对应一个 Layui 组件，入口类只暴露该组件的输出方法；`LayuiTable` 为静态工具门面，无需实例化。每个组件在 `config/layui_helper.php` 中有同名独立配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select` / `layui_table`），由 `ComponentConfig` 读取并支持方法 `$options` 覆盖。
 - **共享数据源**：`TreeSource` 一次构建 `TreeIndex` 与 `TreeBuilder`，并提供节点查询；`AbstractTreeComponent` 统一构造、不可变更新与查询转发，多个组件可通过 `TreeSource::from($rows)` 共享索引。
 - **统一输出签名**：五个树形输出方法统一接收 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`；选项由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 解析与校验。
-- **线性建索引**：`TreeIndex` 一次扫描建立主键、父级与根节点索引；主键与父级统一规范化为字符串键，后代遍历使用显式栈，默认树数据缓存复用。
+- **全链路迭代遍历**：`TreeIndex` 一次扫描建立主键、父级与根节点索引；`TreeBuilder` 与 menu / nav / select 渲染器均使用显式栈迭代，无 PHP 递归深度限制，并保留路径级循环引用防护；默认树数据缓存按输出选项键控，配置变化后自动刷新。
 - **不可变状态**：`TreeConfig` / `TableConfig` / 输出选项对象 / `TreeSource` / `Node` 均为只读类，无单例全局状态。
-- **严格输入**：字段缺失、重复主键、非法类型、未知配置键、输出键冲突或非法点路径均抛出 `InvalidArgumentException`，不静默降级。
+- **严格输入**：`Support\Values` 统一提供严格值校验，拒绝隐式类型转换（如 `'false'` 被当作 `true`）；字段缺失、重复主键、非法类型、未知配置键、输出键冲突或非法点路径均抛出 `InvalidArgumentException`，不静默降级。
 - **循环安全**：后代、祖先与嵌套树构建均对异常循环数据做访问标记防护，`is_last` 与 `isParent` 按实际渲染出的子级判定。
 - **渲染复用**：`HtmlRenderer` 抽取 `menu` / `nav` 共享的容器属性、链接与选中/禁用状态逻辑，`Support\Html` 统一转义；HTML 输出始终转义，`href` 回调必须返回字符串。
 - **前后端表格配置同步**：`Support\Arr` 支持响应字段点路径（如 `rows.item`），`Renderer` 据此输出匹配的 `response` / `request` 与 `parseData`，无需在前端重复维护映射。

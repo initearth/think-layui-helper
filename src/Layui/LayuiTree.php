@@ -12,8 +12,10 @@ use Initearth\ThinkLayuiHelper\Tree\TreeOutputOptions;
  */
 final class LayuiTree extends AbstractTreeComponent
 {
-    /** @var list<array>|null 默认参数下的树数据缓存（实例不可变） */
+    /** @var list<array>|null 默认状态与选项下的树数据缓存 */
     private ?array $baseTree = null;
+
+    private ?TreeOutputOptions $baseOptions = null;
 
     /**
      * @param array{rootPid?: int|string|null, childrenKey?: ?string, isLastKey?: ?string} $options
@@ -26,10 +28,14 @@ final class LayuiTree extends AbstractTreeComponent
         array $disabledIds = [],
     ): array {
         $parsed = TreeOutputOptions::fromApp('layui_tree', $options);
-        if ($options === [] && $selectedIds === [] && $disabledIds === []) {
+        if ($selectedIds === [] && $disabledIds === [] && $parsed == $this->baseOptions) {
             return $this->baseTree ??= $this->source->builder()->toTree($parsed);
         }
 
-        return $this->source->builder()->toTree($parsed, $selectedIds, $disabledIds);
+        return $this->source->builder()->toTree(
+            $parsed,
+            $this->stateIds($selectedIds, 'selectedIds'),
+            $this->stateIds($disabledIds, 'disabledIds')
+        );
     }
 }
