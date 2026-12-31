@@ -94,4 +94,56 @@ return [
         'defaultField' => '',
         'defaultOrder' => '',
     ],
+
+    // LayuiPage 分页样式与自定义分页地址
+    // url 支持 {page} / {curr} / {limit} / {offset} 占位符；留空时脚本跳转使用当前地址，静态链接生成 ?page={page}
+    'layui_page' => [
+        'elem'      => null,
+        'count'     => 0,
+        'curr'      => 1,
+        'limit'     => 10,
+        'limits'    => [10, 20, 30, 40, 50],
+        'groups'    => 5,
+        'layout'    => ['prev', 'page', 'next'],
+        'first'     => null,       // null 沿用 Layui 默认，false 隐藏
+        'last'      => null,       // null 自动取总页数，false 隐藏
+        'prev'      => '上一页',
+        'next'      => '下一页',
+        'theme'     => null,       // 颜色值或自定义主题类名
+        'hash'      => null,
+        'url'       => '',
+        'query'     => [],
+        'pageName'  => 'page',
+        'limitName' => 'limit',
+        'jump'      => null,       // 自定义 JS 回调表达式，不能与 url 同时使用
+    ],
+
+    // LayuiDropdown 下拉菜单默认选项；elemJs / templetJs / ready / click / close / onClickOutside 为原始 JS 表达式
+    'layui_dropdown' => [
+        'elem'           => null,
+        'elemJs'         => null,       // DOM 对象表达式（如表格行工具事件中的 that），与 elem 互斥
+        'data'           => [],
+        'id'             => null,
+        'trigger'        => 'click',
+        'closeOnClick'   => true,
+        'show'           => false,
+        'align'          => 'left',
+        'isAllowSpread'  => true,
+        'isSpreadItem'   => true,
+        'accordion'      => false,
+        'delay'          => [200, 300],
+        'className'      => null,
+        'style'          => null,
+        'shade'          => 0,
+        'templet'        => null,
+        'templetJs'      => null,       // 函数式全局模板，与 templet 互斥
+        'content'        => null,
+        'clickScope'     => '',
+        'customName'     => [],
+        'ready'          => null,
+        'click'          => null,
+        'close'          => null,
+        'onClickOutside' => null,
+        'disabledIds'    => [],         // 按 id 禁用菜单项（与源数据 disabled 取并集）
+    ],
 ];

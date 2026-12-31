@@ -4,7 +4,7 @@ layout: home
 hero:
   name: think-layui-helper
   text: ThinkPHP × Layui 树形与表格助手
-  tagline: 把扁平数据转换为 Layui tree、treeTable、table、menu、nav、form select 所需的数据、配置与 HTML
+  tagline: 把扁平数据转换为 Layui tree、treeTable、table、menu、nav、form select、dropdown 所需的数据、配置与 HTML
   actions:
     - theme: brand
       text: 快速开始
@@ -21,7 +21,7 @@ features:
   - title: 最终栏目与节点状态
     details: 输出 is_last、checked、disabled 布尔字段，字段名可配置或关闭，便于限制仅最终栏目写入内容。
   - title: 全组件适配
-    details: 输出 tree / treeTable 数据、menu / nav / form select 的 HTML，以及 table 的响应、参数解析与列配置。
+    details: 输出 tree / treeTable 数据、menu / nav / form select 的 HTML、table 的响应与列配置、laypage 自定义地址分页，以及 dropdown 无限层级下拉菜单。
   - title: 前后端表格协议同步
     details: 响应字段支持 rows.item 等点路径，自动生成 response / request / parseData，无需手写转换。
   - title: 不可变与类型安全

@@ -11,8 +11,10 @@ require __DIR__ . '/TestCase.php';
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
 use Initearth\ThinkLayuiHelper\Config\TreeConfig;
+use Initearth\ThinkLayuiHelper\Layui\LayuiDropdown;
 use Initearth\ThinkLayuiHelper\Layui\LayuiMenu;
 use Initearth\ThinkLayuiHelper\Layui\LayuiNav;
+use Initearth\ThinkLayuiHelper\Layui\LayuiPage;
 use Initearth\ThinkLayuiHelper\Layui\LayuiSelect;
 use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
 use Initearth\ThinkLayuiHelper\Layui\LayuiTree;
@@ -32,7 +34,8 @@ TestCase::same('TreeConfig from app', TreeConfig::fromApp()->toArray(), $default
 TestCase::same('TableConfig from app', TableConfig::fromApp()->toArray(), $defaults['layui_table']);
 TestCase::same('LayuiTree reads app config', (new LayuiTree())->config()->toArray(), $defaults['tree']);
 TestCase::same('all component sections exist', array_keys($defaults),
-    ['tree', 'layui_tree', 'layui_tree_table', 'layui_menu', 'layui_nav', 'layui_select', 'layui_table']);
+    ['tree', 'layui_tree', 'layui_tree_table', 'layui_menu', 'layui_nav', 'layui_select',
+        'layui_table', 'layui_page', 'layui_dropdown']);
 
 // 选项对象从各自配置段读取默认值
 TestCase::same('TreeOutputOptions fromApp layui_tree',
@@ -189,6 +192,42 @@ TestCase::same('nested config response', LayuiTable::response([['id' => 1]], 8),
 ]);
 TestCase::contains('nested config script parseData', LayuiTable::script([]), 'data:res.rows?.item');
 TestCase::same('nested config response option', LayuiTable::render([])['response'], ['statusCode' => 200]);
+
+// LayuiPage 配置段生效，方法 $options 优先
+Config::set(['layui_page' => [
+    'count'    => 100,
+    'curr'     => 2,
+    'limit'    => 20,
+    'layout'   => ['prev', 'page', 'next'],
+    'url'      => '/articles?page={page}&limit={limit}',
+    'pageName' => 'p',
+]], 'layui_helper');
+TestCase::same('layui_page config applied', [
+    LayuiPage::config()['count'], LayuiPage::config()['curr'], LayuiPage::config()['limit'],
+], [100, 2, 20]);
+TestCase::same('layui_page url from config', LayuiPage::url(4), '/articles?page=4&limit=20');
+TestCase::contains('layui_page script jump from config', LayuiPage::script(),
+    'location.href="/articles?page=" + obj.curr + "&limit=" + obj.limit;');
+TestCase::contains('layui_page option overrides config', LayuiPage::url(4, ['url' => '/other/{page}']),
+    '/other/4');
+(new Service($app))->register();
+TestCase::same('service fills layui_page defaults', Config::get('layui_helper.layui_page.groups'), 5);
+
+// LayuiDropdown 配置段生效，方法 $options 优先
+Config::set(['layui_dropdown' => [
+    'elem'    => 'action-menu',
+    'trigger' => 'hover',
+    'align'   => 'right',
+    'data'    => [['title' => '编辑', 'id' => 'edit']],
+]], 'layui_helper');
+TestCase::same('layui_dropdown config applied', [
+    LayuiDropdown::config()['elem'], LayuiDropdown::config()['trigger'], LayuiDropdown::config()['align'],
+    LayuiDropdown::config()['data'],
+], ['action-menu', 'hover', 'right', [['title' => '编辑', 'id' => 'edit']]]);
+TestCase::same('layui_dropdown option overrides config', LayuiDropdown::config(['trigger' => 'contextmenu'])['trigger'],
+    'contextmenu');
+(new Service($app))->register();
+TestCase::same('service fills layui_dropdown defaults', Config::get('layui_helper.layui_dropdown.closeOnClick'), true);
 
 // 扁平旧配置不再生效
 Config::set(['id' => 'cid', 'pid' => 'parent_id'], 'layui_helper');

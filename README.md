@@ -1,6 +1,6 @@
 # think-layui-helper
 
-面向 ThinkPHP 8.1+ 与 Layui 2 的树形结构与表格助手：把扁平数据（默认 `id` / `pid` / `title`）转换为 `tree`、`treeTable`、`table`、`menu`、`nav`、`form select` 所需的数据、配置或 HTML。
+面向 ThinkPHP 8.1+ 与 Layui 2 的树形结构与表格助手：把扁平数据（默认 `id` / `pid` / `title`）转换为 `tree`、`treeTable`、`table`、`menu`、`nav`、`form select`、`dropdown` 所需的数据、配置或 HTML，并提供 `laypage` 分页组件。
 
 [文档站点](https://initearth.github.io/think-layui-helper/) · [GitHub](https://github.com/initearth/think-layui-helper) · MIT
 
@@ -73,6 +73,53 @@ return LayuiTable::jsonResponse($paginator); // 统一 JsonResponse：{"code":0,
 
 `response()` / `error()` 返回纯数组，`jsonResponse()` / `jsonError()` 通过 `initearth/think-response` 返回统一 `JsonResponse`。
 
+### 分页组件
+
+```php
+use Initearth\ThinkLayuiHelper\Layui\LayuiPage;
+
+// 输出 laypage.render 脚本，自动按自定义地址跳转
+echo LayuiPage::script([
+    'elem'  => 'pager',
+    'count' => 100,
+    'url'   => '/articles?page={page}&limit={limit}',
+]);
+
+// 或输出不依赖 JS 的静态分页链接（页码为真实 href）
+echo LayuiPage::links([
+    'count' => 100,
+    'url'   => '/articles?page={page}',
+]);
+```
+
+`url` 支持 `{page}` / `{curr}` / `{limit}` / `{offset}` 占位符，可用 `query` 附加筛选参数。
+
+### 下拉菜单
+
+```php
+use Initearth\ThinkLayuiHelper\Layui\LayuiDropdown;
+
+echo LayuiDropdown::script([
+    'elem'  => 'action-menu',
+    'data'  => [
+        ['title' => '编辑', 'id' => 'edit'],
+        ['type' => '-'],
+        ['title' => '更多', 'id' => 'more', 'type' => 'group', 'child' => [
+            ['title' => '删除', 'id' => 'del'],
+        ]],
+    ],
+    'click' => 'function(data){console.log(data.id);}',
+]);
+
+// 或由扁平 id/pid 行数据生成 data，并按 id 禁用菜单项
+echo LayuiDropdown::script([
+    'elem' => 'admin-menu',
+    'data' => LayuiDropdown::data($list, ['branchType' => 'group'], ['del']),
+]);
+```
+
+支持官方 `dropdown.render` 全部属性、无限层级 `child`、`disabledIds` 与原始 JS 表达式回调。
+
 ## 参数说明
 
 ### Layui 组件入口
@@ -91,6 +138,8 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 | `LayuiNav` | `toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | `ul.layui-nav` HTML；选中/禁用映射为 `layui-this` / `layui-disabled` |
 | `LayuiSelect` | `toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui 2 `<select>` HTML；选中/禁用映射为 `<option selected>` / `<option disabled>`，禁用父节点时整组 `<optgroup disabled>` |
 | `LayuiTable` | 静态方法集合 | 表格响应、参数解析、列配置与前端脚本 |
+| `LayuiPage` | `config()` / `script()` / `links()` / `url()` | Layui 2 laypage 分页样式与自定义分页地址 |
+| `LayuiDropdown` | `options()` / `config()` / `script()` / `items()` / `data()` | Layui 2 dropdown 下拉菜单配置与 JS 脚本 |
 
 **共享方法与节点查询（`AbstractTreeComponent` / `TreeSource`）**
 
@@ -145,7 +194,7 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 
 ### 配置参数
 
-发布到 `config/layui_helper.php`，除共享的 `tree` 字段映射外，六个组件各有独立配置段，调用时 `$options` 优先于对应配置段：
+发布到 `config/layui_helper.php`，除共享的 `tree` 字段映射外，八个组件各有独立配置段，调用时 `$options` 优先于对应配置段：
 
 | 配置段 | 对应组件 | 说明 |
 | --- | --- | --- |
@@ -156,6 +205,8 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 | `layui_nav` | `LayuiNav` | `layui_menu` 全部键及 `tree`、`side`、`accordion` |
 | `layui_select` | `LayuiSelect` | 选择框全部默认选项（见上方 `toSelect()` 选项表） |
 | `layui_table` | `LayuiTable` | 表格响应字段与请求参数 |
+| `layui_page` | `LayuiPage` | 分页样式、布局与自定义分页地址（`url` / `query` / `pageName`） |
+| `layui_dropdown` | `LayuiDropdown` | 下拉菜单触发、对齐、数据源、JS 回调与 `disabledIds` |
 
 | `tree` 键 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -193,13 +244,60 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 
 `$query` 为 `null` 时自动读取 `Request::param()`，传 `[]` 表示显式空参数。
 
+### LayuiPage 方法
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `options()` | `array $options = []` | 返回只读 `PageOptions` |
+| `config()` | `array $options = []` | 生成 `laypage.render` 配置数组 |
+| `script()` | `array $options = []` | 生成完整 `layui.use('laypage', ...)` 脚本，自定义地址时自动注入 `jump` |
+| `links()` | `array $options = []` | 生成不依赖 JS 的静态分页 HTML，页码为真实 `<a href>` |
+| `url()` | `int $page, array $options = []` | 按地址模板解析指定页码 URL |
+
+| `layui_page` 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `elem` / `count` / `curr` | `null` / `0` / `1` | 容器 `id`（不带 `#`）、总数、当前页 |
+| `limit` / `limits` / `groups` | `10` / `[10,20,30,40,50]` / `5` | 每页条数、条数选项、连续页码数 |
+| `layout` | `['prev','page','next']` | 排版，可选 `count` / `first` / `prev` / `page` / `next` / `last` / `limit` / `refresh` / `skip` |
+| `first` / `last` / `prev` / `next` | `null` / `null` / `'上一页'` / `'下一页'` | 按钮文案，`false` 隐藏 |
+| `theme` / `hash` | `null` / `null` | 主题颜色/类名与 hash 分页 |
+| `url` / `query` | `''` / `[]` | 自定义分页地址模板与附加查询参数，支持 `{page}` / `{curr}` / `{limit}` / `{offset}` |
+| `pageName` / `limitName` | `page` / `limit` | 自动追加页码/条数时的参数名 |
+| `jump` | `null` | 自定义 JS 回调表达式，与 `url` 互斥 |
+
+`links()` 的 `layout` 仅支持 `count` / `first` / `prev` / `page` / `next` / `last`；完整说明见 [分页组件](docs/guide/page.md)。
+
+### LayuiDropdown 方法
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| `options()` | `array $options = []` | 返回只读 `DropdownOptions` |
+| `config()` | `array $options = []` | 生成 `dropdown.render` 配置数组；JS 表达式为占位字符串 |
+| `script()` | `array $options = []` | 生成完整 `dropdown.render` 脚本，还原 JS 函数与 DOM 表达式 |
+| `items()` | `array $items = [], array $disabledIds = []` | 规范化官方 `data` 菜单项（支持无限层级 `child`） |
+| `data()` | `iterable $rows = [], array $options = [], array $disabledIds = []` | 将扁平 `id` / `pid` 行数据转换为 dropdown 的 `data` |
+
+| `layui_dropdown` 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `elem` / `elemJs` | `null` / `null` | 绑定元素选择器或 DOM 对象 JS 表达式（互斥） |
+| `data` / `disabledIds` | `[]` / `[]` | 菜单数据源与按 id 禁用的菜单项 |
+| `id` / `trigger` / `closeOnClick` / `show` | `null` / `'click'` / `true` / `false` | 实例索引、触发事件、点击关闭与渲染即显示 |
+| `align` / `className` / `style` | `'left'` / `null` / `null` | 水平对齐（`left` / `center` / `right`）、类名与自定义样式 |
+| `isAllowSpread` / `isSpreadItem` / `accordion` | `true` / `true` / `false` | 菜单组展开收缩、初始展开与手风琴 |
+| `delay` / `shade` | `[200, 300]` / `0` | hover 延迟毫秒数、遮罩透明度或 `[opacity, color]` |
+| `templet` / `templetJs` / `content` | `null` | laytpl 模板字符串、函数式模板 JS 表达式（互斥）与自定义面板内容 |
+| `clickScope` / `customName` | `''` / `[]` | 点击事件范围（`'all'`）与 `data` 字段名映射 |
+| `ready` / `click` / `close` / `onClickOutside` | `null` | 官方回调的 JS 函数表达式 |
+
+菜单项 `data` 支持 `title` / `id` / `type`（`normal` / `group` / `parent` / `'-'`）/ `href` / `target` / `disabled` / `templet` / `templetJs` / `isSpreadItem` / `child`；`data()` 的 `$options` 支持 `config` / `rootPid` / `branchType` / `hrefField` / `targetField` / `templetField`。完整说明见 [下拉菜单组件](docs/guide/dropdown.md)。
+
 ## 核心能力
 
-- **组件化目录与独立配置**：`src/Layui/` 下每个 Layui 组件一个独立入口类（`LayuiTree`、`LayuiTreeTable`、`LayuiMenu`、`LayuiNav`、`LayuiSelect`、`LayuiTable`），共享 `TreeSource` 与 `AbstractTreeComponent`；`config/layui_helper.php` 为每个组件提供独立配置段。
+- **组件化目录与独立配置**：`src/Layui/` 下每个 Layui 组件一个独立入口类（`LayuiTree`、`LayuiTreeTable`、`LayuiMenu`、`LayuiNav`、`LayuiSelect`、`LayuiTable`、`LayuiPage`、`LayuiDropdown`），共享 `TreeSource` 与 `AbstractTreeComponent`；`config/layui_helper.php` 为每个组件提供独立配置段。
 - **统一输出签名**：五个树形输出方法统一为 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，由只读 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验。
 - **不可变数据源与全链路迭代**：只读配置对象，无全局单例；一次线性建索引、预缓存根列表，树构建与 HTML 渲染全部使用显式栈迭代（无递归深度限制），循环引用安全；默认树数据缓存按输出选项键控，配置变化后自动刷新。
 - **最终栏目标识与节点状态**：`toTree()` / `toTreeTable()` 输出 `is_last`、`checked`、`disabled`，`selectedIds` / `disabledIds` 统一驱动五个输出方法。
-- **Layui 2 组件适配**：`tree` / `treeTable` / `menu` / `nav` / `form select`（搜索、分组、可创建选项）。
+- **Layui 2 组件适配**：`tree` / `treeTable` / `menu` / `nav` / `form select`（搜索、分组、可创建选项）、`laypage`（自定义分页地址、JS 脚本与静态链接）与 `dropdown`（无限层级菜单、模板与回调）。
 - **表格服务端封装**：响应、分页/排序/搜索参数解析、列配置与 `table.render` 脚本生成。
 - **响应协议同步**：响应字段支持 `rows.item` 等点路径，前端自动获得 `response` / `request` / `parseData`。
 - **严格校验**：`Support\Values` 拒绝隐式类型转换；未知配置键、非法路径与非法参数立即抛错，HTML 输出始终转义。
@@ -207,8 +305,8 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 ## 文档
 
 - [快速开始](docs/guide/getting-started.md) · [配置](docs/guide/configuration.md) · [项目结构](docs/guide/structure.md)
-- [树形组件](docs/guide/tree.md) · [选择框](docs/guide/select.md) · [表格组件](docs/guide/table.md)
-- [Layui 树形组件 API](docs/api/tree.md) · [LayuiTable API](docs/api/table.md)
+- [树形组件](docs/guide/tree.md) · [选择框](docs/guide/select.md) · [表格组件](docs/guide/table.md) · [分页组件](docs/guide/page.md) · [下拉菜单](docs/guide/dropdown.md)
+- [Layui 树形组件 API](docs/api/tree.md) · [LayuiTable API](docs/api/table.md) · [LayuiPage API](docs/api/page.md) · [LayuiDropdown API](docs/api/dropdown.md)
 
 文档站点源码位于本仓库 `docs/`，本地预览：
 
@@ -229,7 +327,11 @@ src/
     LayuiNav.php
     LayuiSelect.php
     LayuiTable.php
+    LayuiPage.php
+    LayuiDropdown.php
   Config/                  # ComponentConfig 与只读 TreeConfig / TableConfig
+  Page/                    # PageOptions / PageUrl / PageRenderer
+  Dropdown/                # DropdownOptions / DropdownItems / DropdownRenderer
   Support/                 # Arr 点路径、Html 转义、Values 严格值校验
   Tree/                    # TreeSource、AbstractTreeComponent、索引、输出选项与渲染器
   Table/                   # 响应、请求解析、列配置与脚本渲染

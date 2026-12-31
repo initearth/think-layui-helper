@@ -1,6 +1,6 @@
 # 配置
 
-配置文件发布到应用的 `config/layui_helper.php`，配置键为 `layui_helper`。除共享的 `tree` 字段映射外，`src/Layui/` 下六个组件各有独立配置段，配置段名与组件一一对应：
+配置文件发布到应用的 `config/layui_helper.php`，配置键为 `layui_helper`。除共享的 `tree` 字段映射外，`src/Layui/` 下七个组件各有独立配置段，配置段名与组件一一对应：
 
 | 配置段 | 对应组件 | 作用 |
 | --- | --- | --- |
@@ -11,6 +11,8 @@
 | `layui_nav` | `LayuiNav` | `toNav()` 默认渲染选项 |
 | `layui_select` | `LayuiSelect` | `toSelect()` 默认渲染选项 |
 | `layui_table` | `LayuiTable` | 响应字段与请求参数 |
+| `layui_page` | `LayuiPage` | 分页样式、布局与自定义分页地址 |
+| `layui_dropdown` | `LayuiDropdown` | 下拉菜单触发、对齐、数据源与回调 |
 
 ```php
 <?php
@@ -109,6 +111,59 @@ return [
         'defaultField' => '',
         'defaultOrder' => '',
     ],
+
+    // LayuiPage 分页样式与自定义分页地址
+    // url 支持 {page} / {curr} / {limit} / {offset} 占位符；留空时脚本跳转使用当前地址，静态链接生成 ?page={page}
+    'layui_page' => [
+        'elem'      => null,
+        'count'     => 0,
+        'curr'      => 1,
+        'limit'     => 10,
+        'limits'    => [10, 20, 30, 40, 50],
+        'groups'    => 5,
+        'layout'    => ['prev', 'page', 'next'],
+        'first'     => null,
+        'last'      => null,
+        'prev'      => '上一页',
+        'next'      => '下一页',
+        'theme'     => null,
+        'hash'      => null,
+        'url'       => '',
+        'query'     => [],
+        'pageName'  => 'page',
+        'limitName' => 'limit',
+        'jump'      => null,
+    ],
+
+    // LayuiDropdown 下拉菜单默认选项
+    // elemJs / templetJs / ready / click / close / onClickOutside 为原始 JS 表达式
+    'layui_dropdown' => [
+        'elem'           => null,
+        'elemJs'         => null,
+        'data'           => [],
+        'id'             => null,
+        'trigger'        => 'click',
+        'closeOnClick'   => true,
+        'show'           => false,
+        'align'          => 'left',
+        'isAllowSpread'  => true,
+        'isSpreadItem'   => true,
+        'accordion'      => false,
+        'delay'          => [200, 300],
+        'className'      => null,
+        'style'          => null,
+        'shade'          => 0,
+        'templet'        => null,
+        'templetJs'      => null,
+        'content'        => null,
+        'clickScope'     => '',
+        'customName'     => [],
+        'ready'          => null,
+        'click'          => null,
+        'close'          => null,
+        'onClickOutside' => null,
+        'disabledIds'    => [],
+    ],
 ];
 ```
 
@@ -140,7 +195,7 @@ return [
 
 - 改为其他字段名（如 `is_leaf`）可适配已有前端字段；
 - 设为空字符串 `''` 可全局关闭该字段输出；
-- 单次调用可通过 `$options['isLastKey']` 覆盖（传 `''` 关闭），组件默认可通过 `layui_tree.isLastKey` / `layui_tree_table.isLastKey` 设置（`null` 沿用 `tree.is_last`），详见 [树形组件](/guide/tree#is_last-最终栏目判定)。
+- 单次调用可通过 `$options['isLastKey']` 覆盖（传 `''` 关闭），组件默认可通过 `layui_tree.isLastKey` / `layui_tree_table.isLastKey` 设置（`null` 沿用 `tree.is_last`），详见 [树形组件](/guide/tree#is_last最终栏目判定)。
 
 ### 节点状态 checked / disabled
 
@@ -196,6 +251,37 @@ return [
 ```
 
 后端输出 `{"status":200,"message":"","total":8,"rows":{"item":[...]}}`，`LayuiTable::render()` / `script()` 会自动同步 `response` / `request` 并生成 `parseData`。请求参数名（`pageName` / `limitName` / `fieldName` / `orderName`）不允许包含点号；`defaultOrder` 只允许 `''` / `asc` / `desc`。完整示例见 [表格组件](/guide/table#自定义响应结构与-parsedata)。
+
+### `layui_page`
+
+设置默认分页地址与样式后，所有 `LayuiPage` 调用自动继承：
+
+```php
+'layui_page' => [
+    'count'    => 100,
+    'theme'    => '#1E9FFF',
+    'url'      => '/articles?page={page}&limit={limit}',
+    'query'    => ['keyword' => 'layui'],
+],
+```
+
+`url` 支持 `{page}` / `{curr}` / `{limit}` / `{offset}` 占位符；`jump` 自定义 JS 回调与 `url` 互斥。完整选项见 [分页组件](/guide/page#选项一览)。
+
+### `layui_dropdown`
+
+设置默认触发方式、对齐与菜单数据后，所有 `LayuiDropdown` 调用自动继承：
+
+```php
+'layui_dropdown' => [
+    'elem'    => 'action-menu',
+    'trigger' => 'hover',
+    'align'   => 'right',
+    'delay'   => [200, 300],
+    'click'   => 'function(data){console.log(data.id);}',
+],
+```
+
+`elemJs` 与 `elem`、`templetJs` 与 `templet` 均互斥；`disabledIds` 按 id 禁用 `data` 中的菜单项。完整选项见 [下拉菜单组件](/guide/dropdown#选项一览)。
 
 ## 运行时覆盖
 

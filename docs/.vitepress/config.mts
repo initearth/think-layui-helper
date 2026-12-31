@@ -22,6 +22,8 @@ export default defineConfig({
           { text: '树形组件', link: '/guide/tree' },
           { text: '选择框', link: '/guide/select' },
           { text: '表格组件', link: '/guide/table' },
+          { text: '分页组件', link: '/guide/page' },
+          { text: '下拉菜单', link: '/guide/dropdown' },
           { text: '项目结构', link: '/guide/structure' },
         ],
       },
@@ -30,6 +32,8 @@ export default defineConfig({
         items: [
           { text: 'LayuiTree', link: '/api/tree' },
           { text: 'LayuiTable', link: '/api/table' },
+          { text: 'LayuiPage', link: '/api/page' },
+          { text: 'LayuiDropdown', link: '/api/dropdown' },
         ],
       },
     ],

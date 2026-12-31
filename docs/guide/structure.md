@@ -13,6 +13,8 @@ src/
     LayuiNav.php             # Layui nav 组件：toNav
     LayuiSelect.php          # Layui 2 form select 组件：toSelect
     LayuiTable.php           # Layui table 组件静态门面
+    LayuiPage.php            # Layui laypage 分页组件静态门面
+    LayuiDropdown.php        # Layui dropdown 下拉菜单组件静态门面
   Config/
     ComponentConfig.php      # 读取 layui_helper 组件配置段并合并覆盖值
     TreeConfig.php           # 只读树字段映射
@@ -34,6 +36,14 @@ src/
     NavRenderer.php          # toNav 渲染器
     SelectOptions.php        # 只读 form select 渲染选项
     SelectRenderer.php       # toSelect 渲染器
+  Page/
+    PageOptions.php          # 只读 laypage 选项
+    PageUrl.php              # 分页地址模板解析与 JS 表达式
+    PageRenderer.php         # laypage.render / script / 静态链接
+  Dropdown/
+    DropdownOptions.php      # 只读 dropdown.render 选项
+    DropdownItems.php        # data 规范化与扁平树数据转换
+    DropdownRenderer.php     # dropdown.render 配置与 JS 脚本
   Table/
     ResponseBuilder.php      # response / error 与数据归一化
     JsonResponseFactory.php  # 基于 think-response 的统一 JsonResponse
@@ -46,13 +56,15 @@ tests/
   tree_test.php
   select_test.php
   table_test.php
+  page_test.php
+  dropdown_test.php
   config_test.php
 docs/                        # VitePress 文档站
 ```
 
 ## 设计要点
 
-- **组件入口独立**：`src/Layui/` 中每个文件只对应一个 Layui 组件，入口类只暴露该组件的输出方法；`LayuiTable` 为静态工具门面，无需实例化。每个组件在 `config/layui_helper.php` 中有同名独立配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select` / `layui_table`），由 `ComponentConfig` 读取并支持方法 `$options` 覆盖。
+- **组件入口独立**：`src/Layui/` 中每个文件只对应一个 Layui 组件，入口类只暴露该组件的输出方法；`LayuiTable` / `LayuiPage` / `LayuiDropdown` 为静态工具门面，无需实例化。每个组件在 `config/layui_helper.php` 中有同名独立配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select` / `layui_table` / `layui_page` / `layui_dropdown`），由 `ComponentConfig` 读取并支持方法 `$options` 覆盖。
 - **共享数据源**：`TreeSource` 一次构建 `TreeIndex` 与 `TreeBuilder`，并提供节点查询；`AbstractTreeComponent` 统一构造、不可变更新与查询转发，多个组件可通过 `TreeSource::from($rows)` 共享索引。
 - **统一输出签名**：五个树形输出方法统一接收 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`；选项由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 解析与校验。
 - **全链路迭代遍历**：`TreeIndex` 一次扫描建立主键、父级与根节点索引；`TreeBuilder` 与 menu / nav / select 渲染器均使用显式栈迭代，无 PHP 递归深度限制，并保留路径级循环引用防护；默认树数据缓存按输出选项键控，配置变化后自动刷新。
@@ -75,6 +87,8 @@ composer test
 php tests/tree_test.php
 php tests/select_test.php
 php tests/table_test.php
+php tests/page_test.php
+php tests/dropdown_test.php
 php tests/config_test.php
 ```
 

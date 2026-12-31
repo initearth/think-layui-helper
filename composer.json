@@ -9,6 +9,7 @@
         "table",
         "menu",
         "nav",
+        "dropdown",
         "category",
         "thinkphp"
     ],
@@ -44,6 +45,8 @@
             "php tests/tree_test.php",
             "php tests/select_test.php",
             "php tests/table_test.php",
+            "php tests/page_test.php",
+            "php tests/dropdown_test.php",
             "php tests/config_test.php"
         ]
     },
