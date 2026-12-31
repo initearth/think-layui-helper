@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress'
 // 若使用自定义域名，请将 base 改为 '/'
 export default defineConfig({
   title: 'think-layui-helper',
-  description: 'ThinkPHP 8 树形结构与 Layui 组件扩展',
+  description: 'ThinkPHP 8 与 Layui 2 的树形结构与表格助手',
   lang: 'zh-CN',
   base: '/think-layui-helper/',
   outDir: 'dist',

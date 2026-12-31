@@ -1,6 +1,6 @@
 # 表格组件
 
-普通表格由 `LayuiTable` 封装：输入数据库数据或分页对象，输出 layui table 所需的数据与配置。
+`LayuiTable` 封装 Layui 2 table 的服务端响应、请求参数解析、列配置与 `table.render` 脚本生成，并可通过 `initearth/think-response` 返回统一 `JsonResponse`。
 
 ## 服务端响应
 
@@ -9,8 +9,10 @@ use Initearth\ThinkLayuiHelper\LayuiTable;
 
 $paginator = \app\model\Article::order('id', 'desc')->paginate(10);
 
-return json(LayuiTable::response($paginator));
+return LayuiTable::jsonResponse($paginator);
 ```
+
+`jsonResponse()` 通过 `initearth/think-response` 返回统一的 `Initearth\ThinkResponse\http\JsonResponse`（支持 `$headers` / `$httpOptions`），响应体仍保持 Layui table 所需的数据协议；如需数组结果可调用 `LayuiTable::response($paginator)`。
 
 默认返回：
 
@@ -32,7 +34,8 @@ LayuiTable::response($list, count: $total, options: [
 错误响应：
 
 ```php
-return json(LayuiTable::error('参数错误'));
+return LayuiTable::jsonError('参数错误'); // 统一 JsonResponse
+// 或仅获取数组：LayuiTable::error('参数错误')
 ```
 
 ### 自定义响应结构与 parseData
@@ -57,9 +60,9 @@ Layui 的 `response.dataName` 只支持顶层字段名，无法直接读取 `row
 ```
 
 ```php
-// 控制器
-return json(LayuiTable::response($list, count: $total));
-// 或单次覆盖：LayuiTable::response($list, $total, options: ['dataName' => 'rows.item', ...]);
+// 控制器：返回统一 JsonResponse
+return LayuiTable::jsonResponse($list, count: $total);
+// 或单次覆盖：LayuiTable::jsonResponse($list, $total, options: ['dataName' => 'rows.item', ...]);
 ```
 
 ```php
@@ -102,7 +105,7 @@ $sort  = LayuiTable::sort(['id', 'created_at']);  // ['field'=>'id','order'=>'de
 $where = LayuiTable::where();                     // 排除分页、排序参数后的搜索参数
 ```
 
-- 三个方法的第一个参数均为 `$options`，第二个可选参数 `$query` 用于显式传入请求参数；`$query` 为 `null` 时读取当前 `Request::param()`，传 `[]` 表示显式空参数。
+- 三个方法的第一个参数均为 `$options`，第二个可选参数 `$query` 用于显式传入请求参数；`$query` 为 `null` 时读取当前 `Request::param()`，传 `[]` 表示显式空参数；无请求上下文且未传 `$query` 时抛出 `RuntimeException`。
 - `page()` 默认读取配置的 `page` / `limit`，并限制 `limit` 最大值（默认 1000）。
 - `sort()` 默认读取配置的 `field` / `order`，`order` 只接受 `asc` / `desc`，字段不在白名单时返回空。
 - `where()` 按实际生效的参数名排除分页、排序字段，以及额外传入的 `$except`，剩余字段可直接用于查询条件；自定义参数名时不会误排除默认名称。

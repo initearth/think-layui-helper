@@ -42,15 +42,20 @@ final class NavRenderer extends HtmlRenderer
             $children = $node[$childrenKey] ?? [];
             $classes  = ['layui-nav-item'];
 
-            if ($this->matches($id, $options->selected)) {
+            $disabled = !empty($node['disabled']);
+            if ($this->matches($id, $options->selected) || !empty($node['checked'])) {
                 $classes[] = 'layui-this';
+            }
+            if ($disabled) {
+                $classes[] = 'layui-disabled';
             }
             if ($children !== [] && $this->matches($id, $options->expanded)) {
                 $classes[] = 'layui-nav-itemed';
             }
 
+            $href = $disabled ? 'javascript:;' : $this->hrefFor($node, $options);
             $html .= $indent . '<li class="' . implode(' ', $classes) . "\">\n";
-            $html .= $indent . '  <a href="' . $this->e($this->hrefFor($node, $options)) . '">'
+            $html .= $indent . '  <a href="' . $this->e($href) . '">'
                 . $this->e($title) . "</a>\n";
 
             if ($children !== []) {
@@ -77,11 +82,21 @@ final class NavRenderer extends HtmlRenderer
             $title    = (string) ($node[$titleField] ?? '');
             $children = $node[$childrenKey] ?? [];
 
-            $html .= $indent . '<dd';
-            if ($this->matches($id, $options->selected)) {
-                $html .= ' class="layui-this"';
+            $disabled = !empty($node['disabled']);
+            $classes  = [];
+            if ($this->matches($id, $options->selected) || !empty($node['checked'])) {
+                $classes[] = 'layui-this';
             }
-            $html .= '><a href="' . $this->e($this->hrefFor($node, $options)) . '">'
+            if ($disabled) {
+                $classes[] = 'layui-disabled';
+            }
+
+            $href = $disabled ? 'javascript:;' : $this->hrefFor($node, $options);
+            $html .= $indent . '<dd';
+            if ($classes !== []) {
+                $html .= ' class="' . implode(' ', $classes) . '"';
+            }
+            $html .= '><a href="' . $this->e($href) . '">'
                 . $this->e($title) . "</a></dd>\n";
 
             if ($children !== []) {

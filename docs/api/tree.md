@@ -18,11 +18,21 @@
 
 | 方法 | 说明 |
 | --- | --- |
-| `toTree(int\|string\|null $rootPid = null, ?string $childrenKey = null): array` | Layui tree 嵌套数据，支持 `rootPid`、`childrenKey` |
-| `toTreeTable(int\|string\|null $rootPid = null, string $pidKey = 'parentId', ?string $isParentKey = 'isParent'): array` | Layui treeTable 平铺数据（深度优先），支持 `rootPid`、`pidKey`、`isParentKey`（传 `null` 不输出） |
-| `toMenu(array $options = []): string` | Layui menu 的 HTML 结构，支持 `id`、`filter`、`class`、`href`、`selected`、`expanded` |
-| `toNav(array $options = []): string` | Layui nav 的 HTML 结构，支持上述选项及 `tree`、`side`、`accordion` |
-| `toSelect(array $options = []): string` | Layui 2 form select 的 HTML 结构，支持 `lay-search`、`lay-creatable`、`optgroup` 与表单公共属性，详见 [选择框](/guide/select) |
+| `toTree(int\|string\|null $rootPid = null, ?string $childrenKey = null, ?string $isLastKey = null, array $checked = [], array $disabled = []): array` | Layui tree 嵌套数据，支持 `rootPid`、`childrenKey`、`isLastKey`（`null` 使用 `TreeConfig::$isLast`，`''` 不输出）及 `checked` / `disabled` 节点 id 数组 |
+| `toTreeTable(int\|string\|null $rootPid = null, string $pidKey = 'parentId', ?string $isParentKey = 'isParent', ?string $isLastKey = null, array $checked = [], array $disabled = []): array` | Layui treeTable 平铺数据（深度优先），支持同上参数 |
+| `toMenu(array $options = [], array $checked = [], array $disabled = []): string` | Layui menu 的 HTML 结构，支持 `id`、`filter`、`class`、`href`、`selected`、`expanded` 及 `checked` / `disabled` 节点 id 数组 |
+| `toNav(array $options = [], array $checked = [], array $disabled = []): string` | Layui nav 的 HTML 结构，支持上述选项及 `tree`、`side`、`accordion`、`checked` / `disabled` 节点 id 数组 |
+| `toSelect(array $options = [], array $checked = [], array $disabled = []): string` | Layui 2 form select 的 HTML 结构，支持 `lay-search`、`lay-creatable`、`optgroup` 与表单公共属性，详见 [选择框](/guide/select) |
+
+五个输出方法的 `$checked` / `$disabled` 均为节点 id 数组（`list<int\|string>`），按字符串匹配并与源数据中的 `checked` / `disabled` 字段取并集；非法元素抛出 `InvalidArgumentException`。渲染映射见 [按节点 id 数组设置状态](/guide/tree#按节点-id-数组设置状态)。
+
+`toTree()` 与 `toTreeTable()` 默认包含以下布尔字段：
+
+- `is_last`：`true` 表示无子级的最终栏目（可写入内容），`false` 表示父栏目；字段名由 `tree.is_last` 控制，依据实际输出的子级判定。
+- `checked`：节点初始是否选中（需前端 `showCheckbox: true`）；源字段由 `tree.checked` 指定。
+- `disabled`：节点是否禁用；源字段由 `tree.disabled` 指定。
+
+`checked` / `disabled` 兼容 `bool`、`0/1`、`'0'/'1'`、`'true'/'false'` 与 `null`，统一输出布尔值；对应配置设为 `''` 可关闭源字段映射（传入 id 数组仍会输出状态）。
 
 ## 节点查询
 
@@ -45,10 +55,13 @@ new TreeConfig(
     pid: 'pid',
     title: 'title',
     children: 'children',
+    isLast: 'is_last', // 空字符串表示不输出该字段
+    checked: 'checked', // 选中状态源字段；空字符串关闭
+    disabled: 'disabled', // 禁用状态源字段；空字符串关闭
 );
 
 TreeConfig::fromArray(['id' => 'cid', 'pid' => 'parent_id']);
-TreeConfig::fromApp();       // 读取 layui_helper.tree
+TreeConfig::fromApp();              // 读取 layui_helper.tree
 $config->with(['title' => 'name']); // 局部覆盖，返回新实例
 $config->toArray();
 ```

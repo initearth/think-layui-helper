@@ -2,7 +2,78 @@
 
 `LayuiTree` 将扁平数据转换为 Layui `tree` / `treeTable` / `menu` / `nav` / `form select` 所需格式，并提供节点查询方法。构造时一次线性扫描建立主键与父级索引，所有遍历均对循环引用安全。
 
-各输出方法以配置的 `id` / `pid` / `title` 为输入，返回结构始终以 `id` / `title` 为前端默认字段。选择框 `toSelect()` 详见 [选择框](/guide/select)。
+各输出方法以配置的 `id` / `pid` / `title` 为输入，返回结构始终以 `id` / `title` 为前端默认字段，并补充 `is_last`、`checked`、`disabled` 状态。选择框 `toSelect()` 详见 [选择框](/guide/select)。
+
+## is_last：最终栏目判定
+
+`toTree()` 与 `toTreeTable()` 为每个节点输出 `is_last` 布尔字段：
+
+- `is_last: true`：无子级的最终栏目，可写入文章/内容；
+- `is_last: false`：存在子级的父栏目，仅用于分组导航。
+
+```php
+// tree：通过 children 与 is_last 判断
+$data = $tree->toTree();
+
+// treeTable：平铺数据中直接读取
+$rows = $tree->toTreeTable();
+$leafIds = array_column(array_filter($rows, static fn (array $row): bool => $row['is_last']), 'id');
+```
+
+`is_last` 依据实际渲染出的子级判定（循环引用被截断时也保持一致）。字段名由 `config/layui_helper.php` 的 `tree.is_last` 控制（默认 `is_last`），设为 `''` 可全局关闭；输出字段名与已有字段冲突时抛出 `InvalidArgumentException`：
+
+```php
+// 全局配置
+'tree' => ['is_last' => 'is_leaf', /* ... */],
+
+// 实例或单次调用覆盖；传空字符串关闭
+$tree = new LayuiTree($list, (new TreeConfig())->with(['is_last' => 'is_leaf']));
+$tree->toTree(isLastKey: 'is_last');
+$tree->toTreeTable(isLastKey: ''); // 不输出该字段
+```
+
+## checked 与 disabled 状态
+
+`toTree()` 与 `toTreeTable()` 为每个节点输出 Layui 标准的布尔状态字段：
+
+- `checked`：节点是否初始为选中状态，需开启 `showCheckbox: true` 才生效；
+- `disabled`：节点是否为禁用状态。
+
+源字段可为 `bool`、`0/1`、`'0'/'1'`、`'true'/'false'` 或 `null`，输出统一转换为布尔值，缺失时输出 `false`；非法值抛出 `InvalidArgumentException`。字段名由 `tree.checked` / `tree.disabled` 控制（默认同名），设为 `''` 可关闭补充与规范化。
+
+```php
+$list = [
+    ['id' => 1, 'pid' => 0, 'title' => '栏目一', 'checked' => 1, 'disabled' => 0],
+    ['id' => 2, 'pid' => 1, 'title' => '栏目二', 'checked' => 'false', 'disabled' => true],
+];
+
+$data = (new LayuiTree($list))->toTree();
+// [0] => ['id' => 1, ..., 'checked' => true,  'disabled' => false, 'is_last' => false, 'children' => [...]]
+// children[0] => ['id' => 2, ..., 'checked' => false, 'disabled' => true, 'is_last' => true]
+```
+
+### 按节点 id 数组设置状态
+
+`toTree()`、`toTreeTable()`、`toMenu()`、`toNav()`、`toSelect()` 均支持 `checked` 与 `disabled` 两个 id 数组参数，按节点 id 设置选中与禁用状态，并与源数据中的 `checked` / `disabled` 字段取并集（不传则只依据源字段）：
+
+```php
+$data = $tree->toTree(checked: [1, '4'], disabled: [2, 6]);
+$flat = $tree->toTreeTable(checked: [3], disabled: [2, 5]);
+echo $tree->toMenu(checked: [3], disabled: [4, 2]);
+echo $tree->toNav(['tree' => true], checked: [6], disabled: [2, 3]);
+echo $tree->toSelect(['search' => true], checked: [4, 5], disabled: [6]);
+```
+
+id 数组支持 `int` / 非空 `string`，按字符串比较（`'3'` 可匹配 id `3`），非法元素会抛出 `InvalidArgumentException`。各输出方法的呈现方式：
+
+| 方法 | `checked` id | `disabled` id |
+| --- | --- | --- |
+| `toTree()` / `toTreeTable()` | 节点 `checked: true` | 节点 `disabled: true` |
+| `toMenu()` | `layui-menu-item-checked` | `layui-disabled`、`lay-options.disabled: true`，并禁用链接 |
+| `toNav()` | `layui-this` | `layui-disabled`，并禁用链接 |
+| `toSelect()` | `<option selected>` | `<option disabled>` |
+
+对于 `toSelect()`，仅输出为 `<option>` 的节点生效（有子级的父节点默认渲染为 `<optgroup>`，可开启 `groupSelectable` 使其也可选）。原有的 `selected` / `expanded` / `disabledOptions` 选项仍可继续使用。
 
 ## tree
 
@@ -17,12 +88,13 @@ layui.use(function () {
   var tree = layui.tree;
   tree.render({
     elem: '#tree-demo',
-    data: <?php echo json_encode($tree->toTree(), JSON_UNESCAPED_UNICODE); ?>
+    data: <?php echo json_encode($tree->toTree(), JSON_UNESCAPED_UNICODE); ?>,
+    showCheckbox: true // 使节点 checked 状态生效
   });
 });
 ```
 
-选项：`rootPid`（指定严格的根 pid，如 `0`；默认把 `pid` 为 `null` 或父级不存在的节点视为根）、`childrenKey`（子级字段名，默认取配置的 `children`）。
+选项：`rootPid`（指定严格的根 pid，如 `0`；默认把 `pid` 为 `null` 或父级不存在的节点视为根）、`childrenKey`（子级字段名，默认取配置的 `children`）、`isLastKey`（默认使用 `tree.is_last` 配置，传 `''` 关闭）。
 
 ## treeTable
 
@@ -56,7 +128,7 @@ $data = $tree->toTreeTable(pidKey: 'pid');
 tree: { customName: { pid: 'pid' }, data: { rootPid: 0 } }
 ```
 
-选项：`rootPid`、`pidKey`（默认 `parentId`）、`isParentKey`（默认 `isParent`，传 `null` 不输出）。
+选项：`rootPid`、`pidKey`（默认 `parentId`）、`isParentKey`（默认 `isParent`，传 `null` 不输出）、`isLastKey`（默认使用 `tree.is_last` 配置，传 `''` 不输出）。
 
 ## menu
 
@@ -105,7 +177,7 @@ layui.use(function () {
 });
 ```
 
-nav 只支持两级菜单，第三级及更深的节点会平铺到第二级。
+Layui nav 只支持两级菜单，第三级及更深的节点会平铺到第二级。
 
 选项：`id`、`filter`、`class`、`href`、`selected`、`expanded`、`tree`、`side`、`accordion`。
 

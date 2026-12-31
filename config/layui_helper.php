@@ -9,6 +9,13 @@ return [
         'pid'      => 'pid',
         'title'    => 'title',
         'children' => 'children',
+
+        // 标识无子级的最终栏目（可写入内容）；设为空字符串可关闭输出
+        'is_last'  => 'is_last',
+
+        // 树节点状态源字段，统一输出为 Layui 标准布尔 checked / disabled；设为空字符串可关闭
+        'checked'  => 'checked',
+        'disabled' => 'disabled',
     ],
 
     // LayuiTable 响应与请求参数

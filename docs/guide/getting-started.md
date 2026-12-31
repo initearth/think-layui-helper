@@ -1,21 +1,25 @@
 # 快速开始
 
-`initearth/think-layui-helper` 是面向 ThinkPHP 8（PHP 8.3+）的树形结构与 Layui 组件扩展，可把扁平数据（默认 `id` / `pid` / `title`）转换为 Layui `tree`、`treeTable`、`table`、`menu`、`nav` 所需的数据、配置或 HTML。
+`initearth/think-layui-helper` 面向 ThinkPHP 8.1+ 与 PHP 8.4+，把扁平数据（默认 `id` / `pid` / `title`）转换为 Layui 2 的 `tree`、`treeTable`、`table`、`menu`、`nav`、`form select` 所需的数据、配置或 HTML，并通过 `initearth/think-response` 提供统一 JSON 响应。
+
+## 环境要求
+
+| 依赖 | 版本 |
+| --- | --- |
+| PHP | `^8.4` |
+| ThinkPHP | `^8.1` |
+| `initearth/think-response` | `^9.0`（由 Composer 自动安装） |
+| Layui | `2.14+`（前端） |
 
 ## 安装
 
 ```bash
 composer require initearth/think-layui-helper
-```
-
-ThinkPHP 8 项目在执行 Composer 脚本时会自动运行 `php think service:discover` 和 `php think vendor:publish`，从而注册服务并发布配置文件。
-
-如果没有自动执行，手动运行：
-
-```bash
 php think service:discover
 php think vendor:publish
 ```
+
+ThinkPHP 8 项目在 Composer 脚本中通常会自动执行后两条命令；若未自动执行，手动运行以注册服务并发布 `config/layui_helper.php`。服务会自动补齐应用配置中缺失的键，用户配置优先。
 
 ## 准备数据
 
@@ -30,22 +34,25 @@ $list = [
 ];
 ```
 
-## 转换为 Layui 数据
+## 树形输出
 
 ```php
 use Initearth\ThinkLayuiHelper\LayuiTree;
 
 $tree = new LayuiTree($list);
 
-$treeData  = $tree->toTree();                  // tree.render 的 data
-$tableData = $tree->toTreeTable();             // treeTable.render 的 data
-$menuHtml  = $tree->toMenu();                  // <ul class="layui-menu">…
-$navHtml   = $tree->toNav(['tree' => true]);   // 垂直导航 HTML
+$treeData  = $tree->toTree();                                       // tree.render 的 data（含 is_last）
+$tableData = $tree->toTreeTable();                                  // treeTable.render 的 data（含 is_last）
+$menuHtml  = $tree->toMenu();                                       // <ul class="layui-menu">…
+$navHtml   = $tree->toNav(['tree' => true]);                        // 垂直导航 HTML
+$selectHtml = $tree->toSelect(['search' => true, 'placeholder' => '请选择栏目']);
 ```
+
+`is_last: true` 表示无子级的最终栏目，业务层可据此限制仅最终栏目写入内容；字段名由 `tree.is_last` 控制。
 
 `LayuiTree` 是不可变对象：构造时建立索引，`withRows()` / `withConfig()` 返回新实例，不会修改已有实例。
 
-## 在控制器中返回 JSON
+### 在控制器中返回树数据
 
 ```php
 namespace app\controller;
@@ -63,20 +70,27 @@ class Menu
 }
 ```
 
-## 表格数据响应
+## 表格响应
 
 ```php
 use Initearth\ThinkLayuiHelper\LayuiTable;
 
 $paginator = \app\model\Article::order('id', 'desc')->paginate(10);
 
-return json(LayuiTable::response($paginator));
+return LayuiTable::jsonResponse($paginator);
 ```
 
-默认输出：
+`jsonResponse()` 返回 `initearth/think-response` 的统一 `JsonResponse`，默认响应体：
 
 ```json
 {"code":0,"msg":"","count":100,"data":[...]}
 ```
 
-接下来可阅读 [配置](/guide/configuration)、[树形组件](/guide/tree) 和 [表格组件](/guide/table)。
+如需纯数组，可使用 `LayuiTable::response($paginator)`；错误响应使用 `jsonError()` / `error()`。
+
+## 下一步
+
+- [配置](/guide/configuration)：字段映射、点路径响应与运行时覆盖
+- [树形组件](/guide/tree)：`is_last`、`tree` / `treeTable` / `menu` / `nav`
+- [选择框](/guide/select)：搜索、分组、可创建选项
+- [表格组件](/guide/table)：响应、参数解析、列配置与 `parseData`

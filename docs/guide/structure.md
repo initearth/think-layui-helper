@@ -1,18 +1,19 @@
 # 项目结构
 
-包以两个门面类提供公开 API，内部按配置、索引、数据构建、渲染分层实现。
+包以 `LayuiTree` 与 `LayuiTable` 两个门面类提供公开 API，内部按配置、索引、数据构建与渲染分层实现。
 
 ```
 config/layui_helper.php      # 默认配置（发布到应用 config/）
 src/
   Service.php                # ThinkPHP 服务入口，补齐默认配置
   LayuiTree.php              # 不可变树形工具
-  LayuiTable.php             # 表格工具门面
+  LayuiTable.php             # 表格工具静态门面
   Config/
     TreeConfig.php           # 只读树字段映射
     TableConfig.php          # 只读表格响应与请求参数配置
-  Support/Arr.php            # 数组点路径与配置键校验
-  Support/Html.php           # HTML / JSON 属性转义
+  Support/
+    Arr.php                  # 数组点路径与配置键校验
+    Html.php                 # HTML / JSON 属性转义
   Tree/
     Node.php                 # 规范化树节点
     TreeIndex.php            # 主键/父级索引与循环安全遍历
@@ -25,6 +26,7 @@ src/
     SelectRenderer.php       # toSelect
   Table/
     ResponseBuilder.php      # response / error 与数据归一化
+    JsonResponseFactory.php  # 基于 think-response 的统一 JsonResponse
     QueryParser.php          # page / sort / where 请求参数解析
     ColumnBuilder.php        # column / columns / rows / cols
     Renderer.php             # render / script
@@ -35,16 +37,18 @@ tests/
   select_test.php
   table_test.php
   config_test.php
+docs/                        # VitePress 文档站
 ```
 
 ## 设计要点
 
 - **线性建索引**：`TreeIndex` 一次扫描建立主键与父级索引，节点查询与树构建均按索引遍历；主键与父级统一规范化为字符串键，避免松散比较歧义。
-- **不可变状态**：`TreeConfig` / `TableConfig` / `RenderOptions` / `Node` 均为只读对象，`LayuiTree` 通过 `withRows()` / `withConfig()` 返回新实例，无单例全局状态。
+- **不可变状态**：`TreeConfig` / `TableConfig` / `RenderOptions` / `SelectOptions` / `Node` 均为只读对象，`LayuiTree` 通过 `withRows()` / `withConfig()` 返回新实例，无单例全局状态。
 - **严格输入**：字段缺失、重复主键、非法类型、未知配置键或渲染选项均抛出 `InvalidArgumentException`，不静默降级。
 - **循环安全**：后代、祖先与嵌套树构建均对异常循环数据做访问标记防护。
 - **渲染复用**：`HtmlRenderer` 抽取 `menu` / `nav` 共享的容器属性、链接与选中状态逻辑，`Support\Html` 统一转义；HTML 输出始终转义。
 - **前后端表格配置同步**：`Support\Arr` 支持响应字段点路径（如 `rows.item`），`Renderer` 据此输出匹配的 `response` / `request` 与 `parseData`，无需在前端重复维护映射。
+- **统一响应对象**：`JsonResponseFactory` 复用 `initearth/think-response` 的 `JsonResponse` 与响应工厂，在保持 Layui 协议的前提下统一 HTTP 状态码、响应头与选项。
 
 ## 测试
 
@@ -61,4 +65,4 @@ php tests/table_test.php
 php tests/config_test.php
 ```
 
-`tests/bootstrap.php` 优先使用 Composer 自动加载，并初始化 ThinkPHP 配置容器，因此全部测试可在开发仓库中直接运行。
+`tests/bootstrap.php` 加载 Composer 自动加载并初始化 ThinkPHP 配置容器，全部测试可在开发仓库中直接运行。

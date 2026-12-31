@@ -8,8 +8,10 @@
 
 | 方法 | 说明 |
 | --- | --- |
-| `response(mixed $data = [], ?int $count = null, array $options = []): array` | table 异步数据响应，支持数组、`think\Collection`、`think\Paginator`、`Traversable` 与含 `toArray()` 的对象；`$options` 可覆盖 `statusName` / `statusCode` / `msgName` / `countName` / `dataName` / `msg` |
+| `response(mixed $data = [], ?int $count = null, array $options = []): array` | table 异步数据响应，支持数组、`think\Collection`、`think\Paginator`、`Traversable` 与含 `toArray()` 的对象；`$options` 可覆盖 `statusName` / `statusCode` / `msgName` / `msg` / `countName` / `dataName` |
 | `error(string $message = '操作失败', int $code = 1, array $options = []): array` | table 错误响应，返回状态码与消息字段 |
+| `jsonResponse(mixed $data = [], ?int $count = null, array $options = [], array $headers = [], array $httpOptions = []): JsonResponse` | 基于 `initearth/think-response` 的统一 `JsonResponse`，响应体与 `response()` 一致 |
+| `jsonError(string $message = '操作失败', int $code = 1, array $options = [], array $headers = [], array $httpOptions = []): JsonResponse` | 基于 `initearth/think-response` 的统一 `JsonResponse` 错误响应 |
 
 ## 请求参数解析
 
@@ -28,7 +30,7 @@
 | `column(string $field, string $title = '', array $options = []): array` | 生成单个列配置，未传标题时默认使用字段名 |
 | `columns(array $columns, array $defaults = []): array` | 生成单行 `cols`：支持单列关联数组、字符串简写与列数组 |
 | `rows(array $rows, array $defaults = []): array` | 生成多行表头 `cols` |
-| `render(array $options = []): array` | 生成 `table.render` 配置数组，默认包含 `page` / `limit` / `limits` / `cellMinWidth`，并规范化 `cols` |
+| `render(array $options = []): array` | 生成 `table.render` 配置数组，默认包含 `page` / `limit` / `limits` / `cellMinWidth`，并规范化 `cols`、同步 `response` / `request` |
 | `script(array $options = []): string` | 生成 `table.render` 的 JS 调用片段；自动同步 `response` / `request` 并在需要时生成 `parseData` 函数，其余配置需可 JSON 序列化 |
 | `parseDataJs(array $options = []): string` | 生成将当前响应结构归一化为 Layui 标准格式的 `parseData` JS 表达式；使用默认结构时返回 `''` |
 

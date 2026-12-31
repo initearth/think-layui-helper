@@ -1,8 +1,8 @@
 # 选择框（form select）
 
-`LayuiTree::toSelect()` 将树形/扁平数据转换为 [Layui 2 选择框](https://layui.dev/docs/2/form/select.html) 所需的原生 `<select>` HTML，支持搜索、分组、可创建新选项与独立选择框等特性。
+`LayuiTree::toSelect()` 将树形/扁平数据转换为 [Layui 2 选择框](https://layui.dev/docs/2/form/select.html) 所需的原生 `<select>` HTML，支持搜索、`<optgroup>` 分组、可创建新选项与独立选择框等特性。
 
-父节点渲染为 `<optgroup label="...">`，其直接子节点（及更深层后代）渲染为 `<option>`；HTML 不支持嵌套 `optgroup`，更深层节点会平铺到所属分组。若希望父节点本身也可选，开启 `groupSelectable`。
+有子级的节点渲染为 `<optgroup label="...">`，其直接子节点（及更深层后代）渲染为 `<option>`；HTML 不支持嵌套 `optgroup`，更深层节点会平铺到所属分组。若希望父节点本身也可选，开启 `groupSelectable`。`tree.is_last` 配置仅影响 `toTree()` / `toTreeTable()`，不参与选择框渲染。
 
 ## 普通选择框
 
@@ -33,11 +33,21 @@ echo (new LayuiTree($list))->toSelect([
 
 - 首项为空 `value` 的 `<option>` 作为提示引导，不参与提交值。
 - `selected` / `disabledOptions` 接受单个 id 或 id 数组；行数据含 `selected` / `disabled` 字段时也会生效。
-- 通过 `disabled => true` 禁用整个选择框。
+- `disabled => true` 禁用整个选择框。
+
+也可与 `toTree()` / `toTreeTable()` / `toMenu()` / `toNav()` 一致，通过 `checked` / `disabled` 节点 id 数组设置选项状态（与源字段取并集）：
+
+```php
+echo (new LayuiTree($list))->toSelect(
+    ['placeholder' => '请选择'],
+    checked: [2],    // 输出 selected
+    disabled: [3],   // 输出 disabled
+);
+```
 
 ## 搜索选择框
 
-对应官方 `lay-search` 示例：`search => true` 输出 `lay-search=""`，传入数组则输出 JSON 配置（`caseSensitive` 默认 `false`，`fuzzy` 默认 `false`）。
+对应官方 `lay-search` 示例：`search => true` 输出 `lay-search=""`；传入数组则输出 JSON 配置（`caseSensitive` 与 `fuzzy` 默认均为 `false`）。
 
 ```php
 // 默认不区分大小写
@@ -57,6 +67,8 @@ echo (new LayuiTree($list))->toSelect([
     'search' => ['caseSensitive' => false, 'fuzzy' => true],
 ]);
 ```
+
+`search` 数组仅允许 `caseSensitive` / `fuzzy` 且值必须为布尔值，未知键会抛出 `InvalidArgumentException`。
 
 ## 分组选择框
 
@@ -122,10 +134,10 @@ echo (new LayuiTree($list))->toSelect([
 
 ```php
 echo (new LayuiTree($list))->toSelect([
-    'name'     => 'category_id',
-    'filter'   => 'category-select',
-    'verify'   => 'required',
-    'reqtext'  => '请选择分类',
+    'name'    => 'category_id',
+    'filter'  => 'category-select',
+    'verify'  => 'required',
+    'reqtext' => '请选择分类',
 ]);
 ```
 
@@ -155,4 +167,4 @@ layui.use(function () {
 | `groupSelectable` | `bool` | 父节点是否也输出可选项，默认 `false` |
 | `valueField` | `?string` | option 的 value 字段，默认取 `TreeConfig::$id` |
 
-所有输出均做 HTML 转义；未知的 `lay-search` 键或渲染选项会抛出 `InvalidArgumentException`。
+所有输出均做 HTML 转义；未知的渲染选项会抛出 `InvalidArgumentException`。

@@ -99,46 +99,92 @@ final class LayuiTree
         );
     }
 
-    /** 输出 Layui tree 组件所需的嵌套数据 */
-    public function toTree(int|string|null $rootPid = null, ?string $childrenKey = null): array
-    {
-        return $this->builder->toTree($rootPid, $childrenKey);
+    /**
+     * 输出 Layui tree 组件所需的嵌套数据
+     *
+     * @param list<int|string> $checked 初始选中的节点 id
+     * @param list<int|string> $disabled 禁用的节点 id
+     */
+    public function toTree(
+        int|string|null $rootPid = null,
+        ?string $childrenKey = null,
+        ?string $isLastKey = null,
+        array $checked = [],
+        array $disabled = [],
+    ): array {
+        return $this->builder->toTree(
+            $rootPid,
+            $childrenKey,
+            $isLastKey ?? $this->config->isLast,
+            $checked,
+            $disabled
+        );
     }
 
-    /** 输出 Layui treeTable 组件所需的平铺数据 */
+    /**
+     * 输出 Layui treeTable 组件所需的平铺数据
+     *
+     * @param list<int|string> $checked 初始选中的节点 id
+     * @param list<int|string> $disabled 禁用的节点 id
+     */
     public function toTreeTable(
         int|string|null $rootPid = null,
         string $pidKey = 'parentId',
         ?string $isParentKey = 'isParent',
+        ?string $isLastKey = null,
+        array $checked = [],
+        array $disabled = [],
     ): array {
-        return $this->builder->toTreeTable($rootPid, $pidKey, $isParentKey);
+        return $this->builder->toTreeTable(
+            $rootPid,
+            $pidKey,
+            $isParentKey,
+            $isLastKey ?? $this->config->isLast,
+            $checked,
+            $disabled
+        );
     }
 
-    /** 输出 Layui menu 组件的 HTML（ul.layui-menu） */
-    public function toMenu(array $options = []): string
+    /**
+     * 输出 Layui menu 组件的 HTML（ul.layui-menu）
+     *
+     * @param list<int|string> $checked 选中状态的节点 id
+     * @param list<int|string> $disabled 禁用状态的节点 id
+     */
+    public function toMenu(array $options = [], array $checked = [], array $disabled = []): string
     {
         return (new MenuRenderer($this->config))->render(
-            $this->toTree(),
+            $this->toTree(checked: $checked, disabled: $disabled),
             $this->config->children,
             RenderOptions::fromArray($options)
         );
     }
 
-    /** 输出 Layui nav 组件的 HTML（ul.layui-nav） */
-    public function toNav(array $options = []): string
+    /**
+     * 输出 Layui nav 组件的 HTML（ul.layui-nav）
+     *
+     * @param list<int|string> $checked 选中状态的节点 id
+     * @param list<int|string> $disabled 禁用状态的节点 id
+     */
+    public function toNav(array $options = [], array $checked = [], array $disabled = []): string
     {
         return (new NavRenderer($this->config))->render(
-            $this->toTree(),
+            $this->toTree(checked: $checked, disabled: $disabled),
             $this->config->children,
             RenderOptions::fromArray($options)
         );
     }
 
-    /** 输出 Layui 2 form select 的 HTML（支持 lay-search / lay-creatable / optgroup） */
-    public function toSelect(array $options = []): string
+    /**
+     * 输出 Layui 2 form select 的 HTML（支持 lay-search / lay-creatable / optgroup）
+     *
+     * @param list<int|string> $checked 选中状态的节点 id（输出 selected）
+     * @param list<int|string> $disabled 禁用状态的节点 id（输出 disabled）
+     */
+    public function toSelect(array $options = [], array $checked = [], array $disabled = []): string
     {
         return (new SelectRenderer($this->config))->render(
-            $this->toTree(),
+            $this->toTree(checked: $checked, disabled: $disabled),
             $this->config->children,
             SelectOptions::fromArray($options)
         );

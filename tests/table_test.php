@@ -13,6 +13,7 @@ use Initearth\ThinkLayuiHelper\Config\TableConfig;
 use Initearth\ThinkLayuiHelper\LayuiTable;
 use think\Collection;
 use think\Container;
+use think\facade\Config;
 use think\paginator\driver\Bootstrap;
 use think\Request;
 
@@ -204,5 +205,17 @@ TestCase::throws('invalid data path rejected', InvalidArgumentException::class,
     static fn () => TableConfig::fromArray(['dataName' => 'rows..item']));
 TestCase::throws('dotted request name rejected', InvalidArgumentException::class,
     static fn () => TableConfig::fromArray(['pageName' => 'page.curr']));
+
+// 统一响应：initearth/think-response 的 JsonResponse
+Config::set(['table' => []], 'layui_helper');
+$unified = LayuiTable::jsonResponse($rows, 100, [], ['X-Test' => '1']);
+TestCase::same('jsonResponse type', get_class($unified), \Initearth\ThinkResponse\http\JsonResponse::class);
+TestCase::same('jsonResponse content', json_decode($unified->getContent(), true), [
+    'code' => 0, 'msg' => '', 'count' => 100, 'data' => $rows,
+]);
+TestCase::same('jsonResponse header', $unified->getHeader('X-Test'), '1');
+$unifiedError = LayuiTable::jsonError('失败');
+TestCase::same('jsonError type', get_class($unifiedError), \Initearth\ThinkResponse\http\JsonResponse::class);
+TestCase::same('jsonError content', $unifiedError->getContent(), '{"code":1,"msg":"失败"}');
 
 TestCase::finish();

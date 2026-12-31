@@ -53,7 +53,74 @@ TestCase::same('toTreeTable removes pid', array_key_exists('pid', $flat[1]), fal
 TestCase::same('toTreeTable isParent', $flat[0]['isParent'], true);
 TestCase::same('toTreeTable leaf isParent', $flat[2]['isParent'], false);
 TestCase::same('toTreeTable custom keys', array_keys($tree->toTreeTable(pidKey: 'pid', isParentKey: null)[1]),
-    ['id', 'pid', 'name', 'title']);
+    ['id', 'pid', 'name', 'title', 'checked', 'disabled', 'is_last']);
+
+// is_last：最终栏目（无子级）标记为 true，父栏目为 false
+TestCase::same('toTree parent is_last', $treeData[0]['is_last'], false);
+TestCase::same('toTree child branch is_last', $treeData[0]['children'][0]['is_last'], false);
+TestCase::same('toTree leaf is_last', $treeData[0]['children'][1]['is_last'], true);
+TestCase::same('toTree deep leaf is_last', $treeData[0]['children'][0]['children'][0]['is_last'], true);
+TestCase::same('toTreeTable is_last flags', array_column($flat, 'is_last'),
+    [false, false, true, true, false, true]);
+TestCase::same('toTree custom isLastKey', $tree->toTree(isLastKey: 'is_leaf')[0]['is_leaf'], false);
+TestCase::same('toTree disable is_last', array_key_exists('is_last', $tree->toTree(isLastKey: '')[0]), false);
+TestCase::same('toTreeTable disable is_last', array_key_exists('is_last', $tree->toTreeTable(isLastKey: '')[0]), false);
+
+// checked / disabled：Layui tree 节点状态，统一输出布尔值
+$stateRows = [
+    ['id' => 1, 'pid' => 0, 'title' => 'A', 'checked' => 1, 'disabled' => '0'],
+    ['id' => 2, 'pid' => 1, 'title' => 'B', 'checked' => 'true', 'disabled' => true],
+    ['id' => 3, 'pid' => 1, 'title' => 'C', 'checked' => null, 'disabled' => 1],
+    ['id' => 4, 'pid' => 0, 'title' => 'D'],
+];
+$stateTree = new LayuiTree($stateRows);
+$stateData = $stateTree->toTree();
+TestCase::same('toTree checked flags', array_column($stateData, 'checked'), [true, false]);
+TestCase::same('toTree disabled flags', array_column($stateData, 'disabled'), [false, false]);
+TestCase::same('toTree child checked flags', array_column($stateData[0]['children'], 'checked'), [true, false]);
+TestCase::same('toTree child disabled flags', array_column($stateData[0]['children'], 'disabled'), [true, true]);
+TestCase::same('toTreeTable checked flags', array_column($stateTree->toTreeTable(), 'checked'),
+    [true, true, false, false]);
+TestCase::same('toTreeTable disabled flags', array_column($stateTree->toTreeTable(), 'disabled'),
+    [false, true, true, false]);
+
+// 自定义状态源字段映射，输出仍为 Layui 标准 checked / disabled
+$mappedState = new LayuiTree([
+    ['id' => 1, 'pid' => 0, 'title' => 'A', 'is_checked' => '1', 'is_disabled' => 0],
+], (new TreeConfig())->with(['checked' => 'is_checked', 'disabled' => 'is_disabled']));
+TestCase::same('mapped state fields',
+    [$mappedState->toTree()[0]['checked'], $mappedState->toTree()[0]['disabled']], [true, false]);
+TestCase::same('mapped state keeps source fields',
+    [$mappedState->toTree()[0]['is_checked'], $mappedState->toTree()[0]['is_disabled']], ['1', 0]);
+
+// 关闭 checked / disabled 规范化（不补充、不转换，原样保留源数据）
+$noState = new LayuiTree($stateRows, (new TreeConfig())->with(['checked' => '', 'disabled' => '']));
+TestCase::same('disable checked normalization', $noState->toTree()[0]['checked'], 1);
+TestCase::same('disable disabled normalization', $noState->toTreeTable()[0]['disabled'], '0');
+$plainTree = new LayuiTree($rows, (new TreeConfig())->with(['checked' => '', 'disabled' => '']));
+TestCase::same('no state keys when disabled and absent',
+    [array_key_exists('checked', $plainTree->toTree()[0]), array_key_exists('disabled', $plainTree->toTree()[0])],
+    [false, false]);
+
+// checked / disabled id 数组：toTree / toTreeTable 按 id 标记状态并与行字段取并集
+$byIds = $tree->toTree(checked: [1, '4'], disabled: [2, '6']);
+TestCase::same('toTree checked by ids', array_column($byIds, 'checked'), [true, false]);
+TestCase::same('toTree disabled by ids', array_column($byIds, 'disabled'), [false, true]);
+TestCase::same('toTree nested checked by ids', array_column($byIds[0]['children'], 'checked'), [false, true]);
+TestCase::same('toTree deep disabled by ids', $byIds[0]['children'][0]['children'][0]['disabled'], true);
+TestCase::same('toTreeTable checked by ids', array_column($tree->toTreeTable(checked: [3, '6']), 'checked'),
+    [false, true, true, false, false, false]);
+TestCase::same('toTreeTable disabled by ids', array_column($tree->toTreeTable(disabled: [2, '5']), 'disabled'),
+    [false, false, false, false, true, true]);
+TestCase::same('state array merges with row fields',
+    [array_column($stateTree->toTreeTable(checked: [4], disabled: [1]), 'checked'),
+     array_column($stateTree->toTreeTable(checked: [4], disabled: [1]), 'disabled')],
+    [[true, true, false, true], [true, true, true, false]]);
+$closedState = new LayuiTree($rows, (new TreeConfig())->with(['checked' => '', 'disabled' => '']));
+$closedByIds = $closedState->toTree(checked: [1], disabled: [2]);
+TestCase::same('state arrays work when config disabled',
+    [$closedByIds[0]['checked'], $closedByIds[0]['disabled'], $closedByIds[1]['checked'], $closedByIds[1]['disabled']],
+    [true, false, false, true]);
 
 // 根节点策略：null pid、孤儿节点与显式 root
 $roots = new LayuiTree([
@@ -76,6 +143,8 @@ TestCase::same('mapped toTree label', $mapped->toTree()[0]['label'], '节点A');
 TestCase::same('mapped toTree normalized id', $mapped->toTree()[0]['id'], 1);
 TestCase::same('mapped toTree normalized title', $mapped->toTree()[0]['title'], '节点A');
 TestCase::same('mapped toTree children key', array_key_exists('items', $mapped->toTree()[0]), true);
+TestCase::same('mapped toTree is_last',
+    [$mapped->toTree()[0]['is_last'], $mapped->toTree()[0]['items'][0]['is_last']], [false, true]);
 TestCase::same('mapped toTreeTable parentId', $mapped->toTreeTable()[1]['parentId'], 1);
 TestCase::same('mapped toTreeTable removes original pid', array_key_exists('parent_id', $mapped->toTreeTable()[1]), false);
 TestCase::contains('mapped menu title', $mapped->toMenu(), '节点A');
@@ -84,8 +153,23 @@ TestCase::contains('mapped nav title', $mapped->toNav(), '节点A');
 // 配置读取与不可变性
 $fromApp = new LayuiTree($rows);
 TestCase::same('reads app tree config', $fromApp->config()->toArray(), [
-    'id' => 'id', 'pid' => 'pid', 'title' => 'title', 'children' => 'children',
+    'id' => 'id', 'pid' => 'pid', 'title' => 'title', 'children' => 'children', 'is_last' => 'is_last',
+    'checked' => 'checked', 'disabled' => 'disabled',
 ]);
+
+// 配置文件中的 is_last 字段生效，且可在实例或调用时覆盖/关闭
+$customIsLast = (new TreeConfig())->with(['is_last' => 'is_leaf']);
+$leafTree = new LayuiTree($rows, $customIsLast);
+TestCase::same('config is_last key in toTree', array_key_exists('is_leaf', $leafTree->toTree()[0]), true);
+TestCase::same('config is_last key in toTreeTable', array_key_exists('is_leaf', $leafTree->toTreeTable()[0]), true);
+TestCase::same('config is_last value', array_column($leafTree->toTreeTable(), 'is_leaf'),
+    [false, false, true, true, false, true]);
+TestCase::same('call overrides config is_last',
+    array_key_exists('is_last', $leafTree->toTree(isLastKey: 'is_last')[0]), true);
+$disabledTree = new LayuiTree($rows, (new TreeConfig())->with(['is_last' => '']));
+TestCase::same('config disables is_last', array_key_exists('is_last', $disabledTree->toTree()[0]), false);
+TestCase::same('config disables is_last in treeTable',
+    array_key_exists('is_last', $disabledTree->toTreeTable()[0]), false);
 $reconfigured = $fromApp->withConfig((new TreeConfig())->with(['children' => 'items']));
 TestCase::same('withConfig returns new instance', $reconfigured === $fromApp, false);
 TestCase::same('original config unchanged', $fromApp->config()->children, 'children');
@@ -119,6 +203,29 @@ TestCase::contains('nav child', $nav, 'layui-nav-child');
 TestCase::contains('nav selected dd', $nav, '<dd class="layui-this">');
 TestCase::contains('nav expanded item', $nav, 'layui-nav-itemed');
 
+// checked / disabled id 数组驱动 menu / nav / select HTML
+$menuState = $tree->toMenu(checked: [3], disabled: [4, 2]);
+TestCase::contains('menu checked by ids', $menuState,
+    "<li class=\"layui-menu-item-group layui-menu-item-checked\" lay-options='{\"id\":3,\"type\":\"group\"}'>");
+TestCase::contains('menu disabled group by ids', $menuState,
+    "<li class=\"layui-menu-item-group layui-disabled\" lay-options='{\"id\":2,\"type\":\"group\",\"disabled\":true}'>");
+TestCase::contains('menu disabled leaf by ids', $menuState,
+    "<li class=\"layui-disabled\" lay-options='{\"id\":4,\"disabled\":true}'>");
+TestCase::contains('menu disabled leaf blocks href', $menuState,
+    '<a href="javascript:;">二级栏目二</a>');
+
+$navState = $tree->toNav(checked: [6], disabled: [2, 3]);
+TestCase::contains('nav checked by ids', $navState,
+    '<dd class="layui-this"><a href="javascript:;">三级栏目一</a></dd>');
+TestCase::contains('nav disabled root by ids', $navState, '<li class="layui-nav-item layui-disabled">');
+TestCase::contains('nav disabled child by ids', $navState,
+    '<dd class="layui-disabled"><a href="javascript:;">二级栏目一</a></dd>');
+
+$selectState = $tree->toSelect(checked: [4, '5'], disabled: [6]);
+TestCase::contains('select checked by ids', $selectState, '<option value="4" selected>二级栏目二</option>');
+TestCase::contains('select disabled by ids', $selectState, '<option value="6" disabled>三级栏目一</option>');
+TestCase::contains('select checked string id', $selectState, '<option value="5" selected>二级栏目三</option>');
+
 // 转义与 href
 $xss = (new LayuiTree([
     ['id' => 1, 'pid' => 0, 'title' => '<script>alert(1)</script>'],
@@ -151,6 +258,10 @@ TestCase::same('cycle ancestors stop', $cycle->ancestorIdsOf(1), [2]);
 TestCase::same('cycle ancestors withself', $cycle->ancestorIdsOf(1, true), [2, 1]);
 TestCase::same('cycle toTree', $cycle->toTree(), []);
 TestCase::same('cycle toTreeTable', $cycle->toTreeTable(), []);
+$cycleSub = $cycle->toTree(1);
+TestCase::same('cycle toTree root is_last', $cycleSub[0]['is_last'], false);
+TestCase::same('cycle toTree collapsed leaf is_last', $cycleSub[0]['children'][0]['is_last'], true);
+TestCase::same('cycle toTreeTable is_last', array_column($cycle->toTreeTable(1), 'is_last'), [false, true]);
 
 // 对象行与异常输入
 $objects = array_map(static fn (array $row): object => new class($row) {
@@ -167,5 +278,25 @@ TestCase::throws('invalid id rejected', InvalidArgumentException::class,
     static fn () => new LayuiTree([['id' => [], 'pid' => 0]]));
 TestCase::throws('unknown tree config key rejected', InvalidArgumentException::class,
     static fn () => TreeConfig::fromArray(['pk' => 'cid']));
+TestCase::throws('toTree key collision rejected', InvalidArgumentException::class,
+    static fn () => $tree->toTree(childrenKey: 'is_last'));
+TestCase::throws('toTreeTable key collision rejected', InvalidArgumentException::class,
+    static fn () => $tree->toTreeTable(pidKey: 'is_last'));
+TestCase::throws('invalid checked value rejected', InvalidArgumentException::class,
+    static fn () => (new LayuiTree([['id' => 1, 'pid' => 0, 'checked' => 'yes']]))->toTree());
+TestCase::throws('invalid disabled value rejected', InvalidArgumentException::class,
+    static fn () => (new LayuiTree([['id' => 1, 'pid' => 0, 'disabled' => []]]))->toTree());
+TestCase::throws('duplicate tree config field rejected', InvalidArgumentException::class,
+    static fn () => (new TreeConfig())->with(['checked' => 'id']));
+TestCase::throws('checked output key collision rejected', InvalidArgumentException::class,
+    static fn () => $tree->toTree(childrenKey: 'checked'));
+TestCase::throws('disabled output key collision rejected', InvalidArgumentException::class,
+    static fn () => $tree->toTreeTable(pidKey: 'disabled'));
+TestCase::throws('invalid checked id array rejected', InvalidArgumentException::class,
+    static fn () => $tree->toTree(checked: [[]]));
+TestCase::throws('invalid disabled id array rejected', InvalidArgumentException::class,
+    static fn () => $tree->toMenu(disabled: [null]));
+TestCase::throws('invalid checked id in select rejected', InvalidArgumentException::class,
+    static fn () => $tree->toSelect(checked: [[]]));
 
 TestCase::finish();

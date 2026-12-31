@@ -27,7 +27,8 @@ TestCase::same('LayuiTree reads app config', (new LayuiTree())->config()->toArra
 
 Config::set(['tree' => ['id' => 'cid', 'pid' => 'parent_id', 'title' => 'name']], 'layui_helper');
 TestCase::same('custom tree config', (new LayuiTree())->config()->toArray(), [
-    'id' => 'cid', 'pid' => 'parent_id', 'title' => 'name', 'children' => 'children',
+    'id' => 'cid', 'pid' => 'parent_id', 'title' => 'name', 'children' => 'children', 'is_last' => 'is_last',
+    'checked' => 'checked', 'disabled' => 'disabled',
 ]);
 
 // Service 补齐缺失键
@@ -41,10 +42,18 @@ Config::set(['tree' => ['title' => 'label'], 'table' => ['statusName' => 'status
 (new Service($app))->register();
 $merged = Config::get('layui_helper');
 TestCase::same('service keeps user tree config', $merged['tree']['title'], 'label');
-TestCase::same('service fills missing tree keys', [$merged['tree']['id'], $merged['tree']['pid']], ['id', 'pid']);
+TestCase::same('service fills missing tree keys',
+    [$merged['tree']['id'], $merged['tree']['pid'], $merged['tree']['checked'], $merged['tree']['disabled']],
+    ['id', 'pid', 'checked', 'disabled']);
 TestCase::same('service keeps user table config', $merged['table']['statusName'], 'status');
 TestCase::same('service fills missing table keys', [$merged['table']['countName'], $merged['table']['maxLimit']],
     ['count', 1000]);
+
+// 应用配置中的 checked / disabled 源字段映射生效
+Config::set(['tree' => ['checked' => 'is_checked', 'disabled' => 'is_disabled']], 'layui_helper');
+$stateNode = (new LayuiTree([['id' => 1, 'pid' => 0, 'title' => 'A', 'is_checked' => 1, 'is_disabled' => '0']]))
+    ->toTree()[0];
+TestCase::same('app state field mapping', [$stateNode['checked'], $stateNode['disabled']], [true, false]);
 
 // 表格配置生效
 Config::set(['table' => [

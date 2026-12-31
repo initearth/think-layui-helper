@@ -6,9 +6,11 @@ namespace Initearth\ThinkLayuiHelper;
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
 use Initearth\ThinkLayuiHelper\Table\ColumnBuilder;
+use Initearth\ThinkLayuiHelper\Table\JsonResponseFactory;
 use Initearth\ThinkLayuiHelper\Table\QueryParser;
 use Initearth\ThinkLayuiHelper\Table\Renderer;
 use Initearth\ThinkLayuiHelper\Table\ResponseBuilder;
+use Initearth\ThinkResponse\http\JsonResponse;
 use JsonException;
 
 /**
@@ -24,6 +26,38 @@ final class LayuiTable
     public static function error(string $message = '操作失败', int $code = 1, array $options = []): array
     {
         return ResponseBuilder::error(TableConfig::fromApp()->with($options), $message, $code);
+    }
+
+    /** 返回 initearth/think-response 的统一 JsonResponse（Layui 数据协议不变） */
+    public static function jsonResponse(
+        mixed $data = [],
+        ?int $count = null,
+        array $options = [],
+        array $headers = [],
+        array $httpOptions = [],
+    ): JsonResponse {
+        return JsonResponseFactory::create(
+            self::response($data, $count, $options),
+            200,
+            $headers,
+            $httpOptions
+        );
+    }
+
+    /** 返回 initearth/think-response 的统一 JsonResponse 错误响应 */
+    public static function jsonError(
+        string $message = '操作失败',
+        int $code = 1,
+        array $options = [],
+        array $headers = [],
+        array $httpOptions = [],
+    ): JsonResponse {
+        return JsonResponseFactory::create(
+            self::error($message, $code, $options),
+            200,
+            $headers,
+            $httpOptions
+        );
     }
 
     /** 解析分页参数；$query 为 null 时读取当前 ThinkPHP 请求 */

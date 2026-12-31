@@ -117,7 +117,7 @@ final class SelectRenderer extends HtmlRenderer
     private function option(string $indent, string $value, string $title, array $node, SelectOptions $options): string
     {
         $attrs = ' value="' . $this->e($value) . '"';
-        if ($this->matches($value, $options->selected) || !empty($node['selected'])) {
+        if ($this->matches($value, $options->selected) || !empty($node['selected']) || !empty($node['checked'])) {
             $attrs .= ' selected';
         }
         if ($this->matches($value, $options->disabledOptions) || !empty($node['disabled'])) {

@@ -40,8 +40,13 @@ final class MenuRenderer extends HtmlRenderer
                     $classes[] = 'layui-menu-item-down';
                 }
             }
-            if ($this->matches($id, $options->selected)) {
+            if ($this->matches($id, $options->selected) || !empty($node['checked'])) {
                 $classes[] = 'layui-menu-item-checked';
+            }
+            $disabled = !empty($node['disabled']);
+            if ($disabled) {
+                $classes[]           = 'layui-disabled';
+                $layOptions['disabled'] = true;
             }
 
             $html .= $indent . '<li';
@@ -54,7 +59,8 @@ final class MenuRenderer extends HtmlRenderer
             if ($children !== []) {
                 $html .= $this->e($title);
             } else {
-                $html .= '<a href="' . $this->e($this->hrefFor($node, $options)) . '">'
+                $href = $disabled ? 'javascript:;' : $this->hrefFor($node, $options);
+                $html .= '<a href="' . $this->e($href) . '">'
                     . $this->e($title) . '</a>';
             }
             $html .= "</div>\n";
