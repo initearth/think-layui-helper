@@ -4,7 +4,7 @@
 
 构造时一次线性扫描建立主键、父级与根节点索引，所有遍历均对循环引用安全。选择框 `LayuiSelect` 详见 [选择框](/guide/select)。
 
-`LayuiTree` / `LayuiTreeTable` 除 JSON 接口数据（`toTree()` / `toTreeTable()`）外，还提供 `toHtml()` 容器与 `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` 的 `render` 配置，详见 [输出形式与能力矩阵](/guide/output-formats)，`menu` / `nav` 为纯 HTML 组件。
+`LayuiTree` / `LayuiTreeTable` 除 JSON 接口数据（`toTree()` / `toTreeTable()`）外，还提供 `toHtml()` 容器与 `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` 的 `render` 配置，详见 [输出形式与能力矩阵](/guide/output-formats)。
 
 ## 组件入口与统一签名
 
@@ -48,9 +48,9 @@ $tree = new LayuiTree(TreeSource::from($list));    // 与其他组件共享索�
 | `LayuiNav::toNav()` | 上述选项及 `tree`, `side`, `accordion` | `ul.layui-nav` HTML |
 | `LayuiSelect::toSelect()` | 见 [选择框选项一览](/guide/select#选项一览) | `<select>` HTML |
 
-`$options` 由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验，未知键或非法类型抛出 `InvalidArgumentException`。未传的选项默认来自 `config/layui_helper.php` 中对应组件的配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select`），详见 [配置](/guide/configuration#各组件独立配置)。
+`$options` 由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验，未知键或非法类型抛出 `InvalidArgumentException`。未传的选项默认来自 `config/layui_helper.php` 中对应组件的配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select`），详见 [各组件独立配置](/guide/configuration#各组件独立配置)。
 
-### `toTree()` / `toTreeTable()` 选项
+### toTree() / toTreeTable() 选项
 
 | 选项 | 类型 | 说明 |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ $rows = (new LayuiTreeTable($source))->toTreeTable();
 $leafIds = array_column(array_filter($rows, static fn (array $row): bool => $row['is_last']), 'id');
 ```
 
-`is_last` 依据实际渲染出的子级判定（循环引用被截断时也保持一致）。字段名由 `config/layui_helper.php` 的 `tree.is_last` 控制（默认 `is_last`），设为 `''` 可全局关闭；输出字段名与已有字段冲突时抛出 `InvalidArgumentException`：
+`is_last` 依据实际渲染出的子级判定（循环引用被截断时也保持一致），并覆盖源数据中同名旧值。字段名由 `config/layui_helper.php` 的 `tree.is_last` 控制（默认 `is_last`），设为 `''` 可全局关闭；输出字段名与已有字段冲突时抛出 `InvalidArgumentException`：
 
 ```php
 // 全局配置
@@ -93,11 +93,11 @@ $config = (new TreeConfig())->with(['is_last' => 'is_leaf']);
 (new LayuiTreeTable($list, $config))->toTreeTable(['isLastKey' => '']); // 不输出该字段
 ```
 
-## checked 与 disabled 状态
+## checked / disabled 状态
 
 `toTree()` 与 `toTreeTable()` 为每个节点输出 Layui 标准的布尔状态字段：
 
-- `checked`：节点是否初始为选中状态，需开启 `showCheckbox: true` 才生效；
+- `checked`：节点是否初始为选中状态，需前端 `showCheckbox: true` 才生效；
 - `disabled`：节点是否为禁用状态。
 
 源字段可为 `bool`、`0/1`、`'0'/'1'`、`'true'/'false'` 或 `null`，输出统一转换为布尔值，缺失时输出 `false`；非法值抛出 `InvalidArgumentException`。字段名由 `tree.checked` / `tree.disabled` 控制（默认同名），设为 `''` 可关闭补充与规范化。
@@ -138,54 +138,68 @@ id 数组支持 `int` / 非空 `string`，按字符串比较（`'3'` 可匹配 i
 
 ## tree
 
-`LayuiTree::toTree()` 输出嵌套的 `children` 结构，可直接作为 `tree.render` 的 `data`：
+`LayuiTree::toTree()` 输出嵌套的 `children` 结构，可直接作为 `tree.render` 的 `data`；`toRenderConfig()` / `toRenderJson()` / `toRenderScript()` 会自动填充该 `data` 并合并官方组件级选项：
 
 ```php
-$data = (new LayuiTree($source))->toTree();
+$tree = new LayuiTree($source);
+
+echo $tree->toHtml(['elem' => 'tree-demo']);
+echo $tree->toRenderScript([
+    'elem'         => 'tree-demo',
+    'showCheckbox' => true,
+    'accordion'    => true,
+    'click'        => 'function(obj){console.log(obj.data);}',
+], selectedIds: [3], disabledIds: [2]);
 ```
 
 ```js
-layui.use(function () {
+// 生成的脚本等价于：
+layui.use('tree', function () {
   var tree = layui.tree;
   tree.render({
     elem: '#tree-demo',
-    data: <?php echo json_encode((new LayuiTree($source))->toTree(), JSON_UNESCAPED_UNICODE); ?>,
-    showCheckbox: true // 使节点 checked 状态生效
+    data: [/* toTree() 结果 */],
+    showCheckbox: true,
+    accordion: true,
+    click: function(obj){console.log(obj.data);}
   });
 });
 ```
 
+`TreeRenderOptions` 支持：`elem`（默认 `layui-tree`）、`id`、`showCheckbox`、`edit`（`false` 或 `['add','update','del']` 子集）、`accordion`、`onlyIconControl`、`isJump`、`showLine`、`customName`（`id` / `title` / `children`）、`text`（`defaultNodeName` / `none`）、`class`、`style`，以及 JS 回调表达式 `click` / `oncheck` / `operate`。`toRenderJson()` 会移除回调键，输出可嵌入 HTML 的纯 JSON。
+
 ## treeTable
 
-`LayuiTreeTable::toTreeTable()` 输出平铺数据，默认把 `pid` 改写为 treeTable 默认的 `parentId`，并按层级深度优先排序，父节点始终在子节点之前：
+`LayuiTreeTable::toTreeTable()` 输出平铺数据，默认把 `pid` 改写为 treeTable 默认的 `parentId`，并按层级深度优先排序，父节点始终在子节点之前，同时输出 `isParent` 与 `is_last`：
 
 ```php
-$data = (new LayuiTreeTable($source))->toTreeTable();
+$tableTree = new LayuiTreeTable($source);
+
+echo $tableTree->toHtml(['elem' => 'tree-table-demo']);
+echo $tableTree->toRenderScript([
+    'elem' => 'tree-table-demo',
+    'cols' => [['field' => 'title', 'title' => '栏目名称', 'width' => 200]],
+    'tree' => ['rootPid' => 0, 'expandAllDefault' => true, 'cascade' => 'parent'],
+]);
 ```
+
+生成的配置把 `toTreeTable()` 结果放在 `tree.data`，并按 `mode` 设置 `tree.isSimpleData`（`flat` 默认 `true`，`nested` 为 `false`）：
 
 ```js
 treeTable.render({
   elem: '#tree-table-demo',
-  data: <?php echo json_encode((new LayuiTreeTable($source))->toTreeTable(), JSON_UNESCAPED_UNICODE); ?>,
+  cols: [[{ field: 'title', title: '栏目名称', width: 200 }]],
   tree: {
-    data: { rootPid: 0 },
-    view: { expandAllDefault: true }
-  },
-  cols: [[
-    { field: 'title', title: '名称' }
-  ]]
+    data: [/* toTreeTable() 结果 */],
+    isSimpleData: true,
+    rootPid: 0,
+    expandAllDefault: true,
+    cascade: 'parent'
+  }
 });
 ```
 
-如需保留 `pid` 字段，传入 `['pidKey' => 'pid']`，并在前端同步配置：
-
-```php
-$data = (new LayuiTreeTable($source))->toTreeTable(['pidKey' => 'pid']);
-```
-
-```js
-tree: { customName: { pid: 'pid' }, data: { rootPid: 0 } }
-```
+如需保留 `pid` 字段，可传 `['pidKey' => 'pid']`；`mode => 'nested'` 时数据改为 `toTree()` 嵌套结构，并关闭 `tree.isSimpleData`。`TreeTableRenderOptions` 另支持 `id`、`height`、`page`、`limit`、`limits`、`cellMinWidth`、`title`、`skin`、`size`（`sm` / `lg`）、`even`、`class`、`style`，以及 `tree` 子项 `isSimpleData` / `rootPid` / `cascade` / `expandAllDefault` / `showIcon` / `icon*` / `dblClickExpand` / `async` 与 `beforeExpand` / `onExpand` 回调。
 
 ## menu
 
@@ -268,7 +282,7 @@ $tree->ancestorIdsOf(6, true);     // 祖先 ID，含自身
 
 ## 注意事项
 
-- `TreeSource` 与各组件不可变：`withRows()` / `withConfig()` 返回新实例，原实例不变；`LayuiTree` 默认参数下的树数据会缓存复用。
+- `TreeSource` 与各组件不可变：`withRows()` / `withConfig()` 返回新实例，原实例不变；`LayuiTree` 默认参数下的树数据会按输出选项缓存复用。
 - 每行数据必须包含配置的 `id` 与 `pid` 字段（支持 `null` 作为根），重复 id 或非法类型会抛出 `InvalidArgumentException`。
 - `toTree()` / `toTreeTable()` 默认把「父级 id 不存在」的节点视为根节点；在 `$options` 中传 `'rootPid' => 0` 可指定严格的根 pid。
 - `toTreeTable()` 只输出可被树覆盖到的节点，存在循环引用的节点不会输出。

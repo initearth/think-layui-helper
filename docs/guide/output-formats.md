@@ -1,9 +1,9 @@
 # 输出形式与组件能力矩阵
 
-Layui 2 各组件的官方渲染机制并不相同：有的通过 JS `render()` 渲染（tree、treeTable、table、laypage、dropdown），有的直接输出静态 HTML（menu、nav、form select）。因此本项目按官方能力**按需**提供三类输出，不给不适用的组件强加空实现：
+Layui 2 各组件的官方渲染机制并不相同：有的通过 JS `render()` 渲染（`tree`、`treeTable`、`table`、`laypage`、`dropdown`），有的直接输出静态 HTML（`menu`、`nav`、`form select`）。因此本项目按官方能力**按需**提供三类输出，不给不适用的组件强加空实现：
 
-1. **HTML 结构**：可直接 `echo` 到模板中的容器、触发元素、菜单或 `text/html` 模板。
-2. **HTML 用的 render / 属性 JSON**：可直接嵌入 HTML 的属性 JSON（`lay-options`、`lay-search`）或 `xxx.render` 配置 JSON（数组、HTML 安全 JSON 字符串与完整脚本）。
+1. **HTML 结构**：可直接 `echo` 到模板中的容器、触发元素、菜单或 `<script type="text/html">` 模板。
+2. **HTML 用的 render / 属性 JSON**：可直接嵌入 HTML 的属性 JSON（`lay-options`、`lay-search`）或 `xxx.render` 配置（配置数组、HTML 安全 JSON 字符串与完整脚本）。
 3. **返回 JSON 格式的数据接口**：供控制器直接返回的纯数据数组 / `JsonResponse`。
 
 ## 能力矩阵
@@ -19,7 +19,7 @@ Layui 2 各组件的官方渲染机制并不相同：有的通过 JS `render()` 
 | `LayuiNav` | `toNav()` `ul.layui-nav` | 不适用（官方 nav 无 `lay-options` 自动渲染） | 不适用 |
 | `LayuiSelect` | `toSelect()` `<select>` / `<optgroup>` / `<option>` | 已内嵌 `lay-search` 等属性 JSON | 不适用（官方 select 无异步接口协议） |
 
-> HTML 安全：`Support\Html::json()` 转义 `<`、`>`、`&`，适合嵌入内联 `<script>`；`Html::jsonAttribute()` 额外转义 `'` 与 `"`，适合 HTML 属性。所有 JS 函数表达式在 `config()` 中以占位符表示，`*Json()` 始终输出纯 JSON，`*Script()` 负责还原函数表达式并转义 `</script`。
+> HTML 安全：`Support\Html::json()` 使用 `JSON_HEX_TAG | JSON_HEX_AMP` 转义 `<`、`>`、`&`，适合嵌入内联 `<script>`；`Html::jsonAttribute()` 额外转义 `'` 与 `"`，适合单引号包裹的 HTML 属性。JS 函数表达式在 `config()` 中以占位符表示（`__LAYUI_TREE_JS__`、`__LAYUI_TREE_TABLE_JS__`、`__LAYUI_DROPDOWN_JS__`），`*Json()` 始终输出纯 JSON（移除占位符键），`*Script()` 负责还原函数表达式并转义 `</script`。
 
 ## tree / treeTable
 
@@ -39,9 +39,9 @@ echo $tree->toRenderScript([
 ]);
 ```
 
-`toRenderConfig()` 返回 `tree.render` 配置数组，`toRenderJson()` 返回可嵌入 HTML 的纯 JSON（自动移除 JS 回调键），`toRenderScript()` 输出完整 `layui.use('tree', ...)` 调用。
+`toRenderConfig()` 返回 `tree.render` 配置数组（含 `data` 与官方组件级选项），`toRenderJson()` 返回可嵌入 HTML 的纯 JSON（自动移除 JS 回调键），`toRenderScript()` 输出完整 `layui.use('tree', ...)` 调用。`toRenderConfig()` / `toRenderJson()` / `toRenderScript()` 与 `toTree()` 同样接受 `$selectedIds` / `$disabledIds`。
 
-`treeTable.render` 需同时提供 `cols` 与 `tree.data`；`mode => 'flat'`（默认）使用 `toTreeTable()` 平铺数据并设 `tree.isSimpleData = true`，`mode => 'nested'` 使用嵌套树数据：
+`treeTable.render` 需同时提供 `cols` 与 `tree.data`；`mode => 'flat'`（默认）使用 `toTreeTable()` 平铺数据并设 `tree.isSimpleData = true`，`mode => 'nested'` 使用 `toTree()` 嵌套数据：
 
 ```php
 use Initearth\ThinkLayuiHelper\Layui\LayuiTreeTable;
@@ -73,11 +73,11 @@ echo LayuiTable::script([
     'cols' => LayuiTable::columns(['id', 'username']),
 ]);
 
-// 模板配置渲染：<table lay-options='{"url":"..."}'> 与 <th lay-options='{...}'>
+// 模板配置渲染：同时提供 columns 与 url 时输出 <table lay-options='{"url":"..."}'> 与 <th lay-options='{...}'>
 echo LayuiTable::html([
-    'elem'    => 'user-template-table',
-    'url'     => '/api/users',
-    'columns' => ['id', ['field' => 'username', 'title' => '用户名']],
+    'elem'      => 'user-template-table',
+    'url'       => '/api/users',
+    'columns'   => ['id', ['field' => 'username', 'title' => '用户名']],
     'templates' => ['userToolbar' => '<button class="layui-btn">新增</button>'],
 ]);
 ```
@@ -103,9 +103,9 @@ echo LayuiDropdown::script([
 ]);
 ```
 
-`configJson()` 输出纯 JSON 配置，`items()` / `data()` 输出可作为接口返回的菜单 data。
+`html()` 的 `$htmlOptions` 支持 `tag` / `class` / `title` / `icon` / `filter` / `style`；`configJson()` 输出移除 JS 占位符后的纯 JSON，`items()` / `data()` 输出可作为接口返回的菜单 `data`。
 
-laypage 已有 `links()` 静态 HTML 与 `config()` render 配置；`configJson()` 进一步输出可嵌入 HTML 的纯 JSON（动态跳转回调需使用 `script()`）。laypage 官方没有专用异步响应结构，因此不新增 JSON 接口方法。
+laypage 已有 `links()` 静态 HTML 与 `config()` render 配置；`configJson()` 进一步输出移除动态 `jump` 的纯 JSON（自定义地址跳转回调需使用 `script()`）。laypage 官方没有专用异步响应结构，因此不新增 JSON 接口方法。
 
 ## menu / nav / form select
 

@@ -6,7 +6,7 @@
 toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
 ```
 
-未传的选项默认取自配置段 `layui_select`，调用时传入的 `$options` 优先，详见 [配置](/guide/configuration#layui_select)。
+未传的选项默认取自配置段 `layui_select`，调用时传入的 `$options` 优先，详见 [layui_select](/guide/configuration#layui_select)。
 
 有子级的节点渲染为 `<optgroup label="...">`，其直接子节点（及更深层后代）渲染为 `<option>`；HTML 不支持嵌套 `optgroup`，更深层节点会平铺到所属分组。若希望父节点本身也可选，开启 `groupSelectable`。`tree.is_last` 配置仅影响 `toTree()` / `toTreeTable()`，不参与选择框渲染。
 
@@ -39,7 +39,7 @@ echo (new LayuiSelect($list))->toSelect([
 
 - 首项为空 `value` 的 `<option>` 作为提示引导，不参与提交值。
 - `selected` / `disabledOptions` 按 option value 生效，接受单个值或值数组；行数据含 `selected` / `disabled` 字段时也会生效。
-- `disabled => true` 禁用整个选择框。
+- `disabled => true` 禁用整个选择框，`valueField` 可指定 option 的 value 字段（默认取 `TreeConfig::$id`）。
 
 也可通过 `selectedIds` / `disabledIds` 按节点 id 设置默认选中与默认禁止选中（与源字段取并集）：
 
@@ -160,7 +160,7 @@ layui.use(function () {
 
 | 选项 | 类型 | 说明 |
 | --- | --- | --- |
-| `name` / `id` / `class` | `?string` | 原生 select 属性 |
+| `name` / `id` / `class` | `?string` / `?string` / `string` | 原生 select 属性 |
 | `filter` | `?string` | `lay-filter` |
 | `placeholder` | `string` | 首项空值提示文案 |
 | `search` | `bool\|array` | `true` 输出 `lay-search=""`；数组输出 `caseSensitive` / `fuzzy` JSON 配置 |

@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: think-layui-helper
-  text: ThinkPHP × Layui 树形与表格助手
-  tagline: 把扁平数据转换为 Layui tree、treeTable、table、menu、nav、form select、dropdown 所需的数据、配置与 HTML
+  text: ThinkPHP × Layui 2 树形与表格助手
+  tagline: 为 tree、treeTable、table、menu、nav、form select、dropdown 与 laypage 提供数据、HTML、render 配置与 JSON 接口
   actions:
     - theme: brand
       text: 快速开始
@@ -14,16 +14,16 @@ hero:
       link: /api/tree
 
 features:
-  - title: 面向现代 PHP 与 Layui 2
-    details: 要求 PHP ^8.4、ThinkPHP ^8.1、Layui 2.14+，集成 initearth/think-response 统一响应，服务自动注册。
-  - title: 组件化入口与统一签名
-    details: src/Layui/ 每个组件一个独立入口类，共享 TreeSource；输出方法统一为 (options, selectedIds, disabledIds)。
+  - title: 现代 PHP 8.4 与 ThinkPHP 8.1+
+    details: 全量严格类型与只读值对象，集成 initearth/think-response 统一响应，服务自动补齐默认配置。
+  - title: 组件化入口与独立配置
+    details: src/Layui/ 每个组件一个入口类，共享 TreeSource 索引；config/layui_helper.php 为每个组件提供独立配置段。
   - title: 最终栏目与节点状态
-    details: 输出 is_last、checked、disabled 布尔字段，字段名可配置或关闭，便于限制仅最终栏目写入内容。
-  - title: 全组件适配
-    details: 输出 tree / treeTable 数据、menu / nav / form select 的 HTML、table 的响应与列配置、laypage 自定义地址分页，以及 dropdown 无限层级下拉菜单。
+    details: 输出 is_last、checked、disabled 布尔字段，selectedIds / disabledIds 统一驱动五个树形输出方法。
+  - title: 按需三类输出
+    details: 依据官方渲染机制提供 HTML 结构、HTML 用 render / 属性 JSON 与 JSON 接口数据，不给不适用的组件强加实现。
   - title: 前后端表格协议同步
-    details: 响应字段支持 rows.item 等点路径，自动生成 response / request / parseData，无需手写转换。
-  - title: 不可变与类型安全
-    details: 只读配置与选项对象、线性索引、迭代式遍历、未知配置键与非法参数校验，HTML 输出始终转义。
+    details: 响应字段支持 rows.item 点路径，自动生成 response / request / parseData，与统一 JsonResponse 保持一致。
+  - title: 全链路迭代与严格校验
+    details: 显式栈遍历无递归深度限制，循环引用安全；拒绝隐式类型转换，HTML 与内联脚本输出始终转义。
 ---

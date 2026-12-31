@@ -20,7 +20,7 @@
 | 方法 | 说明 |
 | --- | --- |
 | `page(array $options = [], ?array $query = null): array` | 解析 `page` / `limit` / `offset`，支持 `pageName` / `limitName` / `page` / `limit` / `maxLimit` |
-| `sort(array $allowed = [], array $options = [], ?array $query = null): array` | 解析 `field` / `order`，支持字段白名单与 `fieldName` / `orderName` / `defaultField` / `defaultOrder` |
+| `sort(array $allowed = [], array $options = [], ?array $query = null): array` | 解析 `field` / `order`，支持字段白名单（空数组表示不限制）与 `fieldName` / `orderName` / `defaultField` / `defaultOrder` |
 | `where(array $except = [], array $options = [], ?array $query = null): array` | 按生效参数名排除分页、排序与 `$except` 字段后返回搜索条件，支持 `pageName` / `limitName` / `fieldName` / `orderName` |
 
 `$query` 为 `null` 时自动读取 `Request::param()`，传 `[]` 表示显式空参数；无请求上下文且未传 `$query` 时抛出 `RuntimeException`。分页参数必须为整数或纯数字字符串，排序字段与方式必须为字符串，非法值抛出 `InvalidArgumentException`。
@@ -38,9 +38,11 @@
 | `script(array $options = []): string` | 生成 `table.render` 的 JS 调用片段；自动同步 `response` / `request` 并在需要时生成 `parseData` 函数，其余配置需可 JSON 序列化 |
 | `parseDataJs(array $options = []): string` | 生成将当前响应结构归一化为 Layui 标准格式的 `parseData` JS 表达式；使用默认结构时返回 `''` |
 
+`html()` 支持 `elem`（默认 `layui-table`）、`filter`、`class`、`style`、`columns`、`url`、`templates`；仅当同时提供 `columns` 与 `url` 时输出 `<table lay-options>` 与 `<th lay-options>`。
+
 ## 配置对象
 
-`Initearth\ThinkLayuiHelper\Config\TableConfig`（`readonly`）：
+`Initearth\ThinkLayuiHelper\Config\TableConfig`（`final readonly`）：
 
 | 参数 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -53,7 +55,7 @@
 | `pageName` / `limitName` | `string` | `'page'` / `'limit'` | 分页请求参数名 |
 | `page` / `limit` / `maxLimit` | `int` | `1` / `10` / `1000` | 默认页码、默认每页条数与上限 |
 | `fieldName` / `orderName` | `string` | `'field'` / `'order'` | 排序请求参数名 |
-| `defaultField` / `defaultOrder` | `string` | `''` / `''` | 默认排序字段与方式（`''` / `ASC` / `DESC` 不区分大小写） |
+| `defaultField` / `defaultOrder` | `string` | `''` / `''` | 默认排序字段与方式（`''` / `asc` / `desc` 不区分大小写） |
 
 ```php
 TableConfig::fromArray(['statusName' => 'status', 'statusCode' => 200]);

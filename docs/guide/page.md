@@ -25,7 +25,7 @@ layui.use('laypage', function () {
 
 页面容器中放入 `<div id="demo-laypage"></div>`。注意官方 `elem` 为容器 `id`，**不需要 `#`**。
 
-仅需配置数组时调用 `LayuiPage::config($options)`。
+仅需配置数组时调用 `LayuiPage::config($options)`；需要嵌入 HTML 的纯 JSON 时调用 `LayuiPage::configJson($options)`（自动移除动态 `jump` 回调）。
 
 ## 自定义分页地址网址
 
@@ -62,7 +62,7 @@ echo LayuiPage::script([
 // /articles/category/3?keyword=layui&size=10
 ```
 
-- `url` 中若没有页码占位符，会自动追加 `pageName={page}`（默认 `pageName => 'page'`）。
+- `url` 中若没有页码占位符，会自动追加 `pageName={page}`（默认 `pageName => 'page'`）；`query` 值含 `{limit}` 时不会重复追加 `limitName`。
 - `query` 的值同样支持占位符，并按 RFC 3986 编码；已有查询参数会与 `query` 合并。
 - 在控制器/模板中可用 `LayuiPage::url(3, $options)` 直接解析指定页码的地址。
 - 需要完全自定义跳转逻辑时，传 `jump` 原始 JS 函数表达式（不能与 `url` 同时使用）。

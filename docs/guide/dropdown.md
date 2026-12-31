@@ -118,6 +118,19 @@ echo LayuiDropdown::script([
 
 `data()` 的 `$options` 仅接受 `config` / `rootPid` / `branchType` / `hrefField` / `targetField` / `templetField`；字段映射默认读取 `tree` 配置段。
 
+## 触发元素 HTML
+
+`LayuiDropdown::html()` 生成带官方 `lay-options` 属性 JSON 的触发元素，第二参数 `$htmlOptions` 支持 `tag` / `class` / `title` / `icon` / `filter` / `style`：
+
+```php
+echo LayuiDropdown::html([
+    'elem'    => 'action-menu',
+    'trigger' => 'hover',
+    'align'   => 'right',
+    'data'    => [['title' => '编辑', 'id' => 'edit']],
+], ['tag' => 'button', 'class' => 'layui-btn', 'title' => '操作']);
+```
+
 ## 选项一览
 
 | 选项 | 类型 | 默认值 | 说明 |
