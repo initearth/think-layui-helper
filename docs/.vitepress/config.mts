@@ -20,6 +20,7 @@ export default defineConfig({
           { text: '快速开始', link: '/guide/getting-started' },
           { text: '配置', link: '/guide/configuration' },
           { text: '树形组件', link: '/guide/tree' },
+          { text: '选择框', link: '/guide/select' },
           { text: '表格组件', link: '/guide/table' },
           { text: '项目结构', link: '/guide/structure' },
         ],

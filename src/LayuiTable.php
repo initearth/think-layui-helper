@@ -1,108 +1,73 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Initearth\ThinkLayuiHelper;
 
+use Initearth\ThinkLayuiHelper\Config\TableConfig;
 use Initearth\ThinkLayuiHelper\Table\ColumnBuilder;
 use Initearth\ThinkLayuiHelper\Table\QueryParser;
 use Initearth\ThinkLayuiHelper\Table\Renderer;
 use Initearth\ThinkLayuiHelper\Table\ResponseBuilder;
+use JsonException;
 
 /**
- * Layui table 工具门面
- *
- * 响应、请求解析、列配置与渲染分别由 Table 子模块承担。
+ * Layui table 工具门面（全部方法为静态方法，配置读取发生在每次调用时）
  */
-class LayuiTable
+final class LayuiTable
 {
-    /** Layui table 默认异步数据字段 */
-    public const DEFAULT_RESPONSE = ResponseBuilder::DEFAULT_RESPONSE;
-
-    /**
-     * 生成 table 异步数据响应
-     *
-     * @param mixed    $data    数组、Collection、ThinkPHP 分页对象
-     * @param int|null $count   总条数，不传时自动计算
-     * @param array    $options 自定义响应字段：statusName / statusCode / msgName / countName / dataName / msg
-     */
-    public static function response($data = [], ?int $count = null, array $options = []): array
+    public static function response(mixed $data = [], ?int $count = null, array $options = []): array
     {
-        return ResponseBuilder::response($data, $count, $options);
+        return ResponseBuilder::response($data, TableConfig::fromApp()->with($options), $count);
     }
 
-    /**
-     * 生成 table 错误响应
-     */
-    public static function error(string $msg = '操作失败', int $code = 1, array $options = []): array
+    public static function error(string $message = '操作失败', int $code = 1, array $options = []): array
     {
-        return ResponseBuilder::error($msg, $code, $options);
+        return ResponseBuilder::error(TableConfig::fromApp()->with($options), $message, $code);
     }
 
-    /**
-     * 解析 table 分页参数
-     *
-     * @param array $query   请求参数，传空数组时自动读取当前请求
-     * @param array $options pageName / limitName / page / limit / maxLimit
-     */
-    public static function page(array $query = [], array $options = []): array
+    /** 解析分页参数；$query 为 null 时读取当前 ThinkPHP 请求 */
+    public static function page(array $options = [], ?array $query = null): array
     {
-        return QueryParser::page($query, $options);
+        return QueryParser::page(TableConfig::fromApp()->with($options), $query);
     }
 
-    /**
-     * 解析 table 排序参数
-     *
-     * @param array $allowed 允许排序的字段白名单，为空时不限制
-     * @param array $options query / fieldName / orderName / defaultField / defaultOrder
-     */
-    public static function sort(array $allowed = [], array $options = []): array
+    /** 解析排序参数；$allowed 为允许排序的字段白名单（空表示不限制） */
+    public static function sort(array $allowed = [], array $options = [], ?array $query = null): array
     {
-        return QueryParser::sort($allowed, $options);
+        return QueryParser::sort(TableConfig::fromApp()->with($options), $allowed, $query);
     }
 
-    /**
-     * 提取 table 搜索参数（排除分页、排序参数）
-     *
-     * @param array $query   请求参数，传空数组时自动读取当前请求
-     * @param array $except  需要排除的字段
-     * @param array $options 自定义参数名：pageName / limitName / fieldName / orderName
-     */
-    public static function where(array $query = [], array $except = ['page', 'limit', 'field', 'order'], array $options = []): array
+    /** 提取搜索参数，自动排除分页与排序参数 */
+    public static function where(array $except = [], array $options = [], ?array $query = null): array
     {
-        return QueryParser::where($query, $except, $options);
+        return QueryParser::where(TableConfig::fromApp()->with($options), $except, $query);
     }
 
-    /**
-     * 生成 cols 二维列配置
-     *
-     * @param array $columns  支持字符串简写、列数组、多级表头 children
-     * @param array $defaults 列默认属性
-     */
-    public static function columns(array $columns, array $defaults = []): array
-    {
-        return ColumnBuilder::columns($columns, $defaults);
-    }
-
-    /**
-     * 生成单个列配置
-     */
     public static function column(string $field, string $title = '', array $options = []): array
     {
         return ColumnBuilder::column($field, $title, $options);
     }
 
-    /**
-     * 生成 table.render 配置数组
-     */
+    /** 生成单行 cols：[[...]] */
+    public static function columns(array $columns, array $defaults = []): array
+    {
+        return ColumnBuilder::columns($columns, $defaults);
+    }
+
+    /** 生成多行表头 cols */
+    public static function rows(array $rows, array $defaults = []): array
+    {
+        return ColumnBuilder::rows($rows, $defaults);
+    }
+
+    /** 生成 table.render 配置数组 */
     public static function render(array $options = []): array
     {
         return Renderer::render($options);
     }
 
-    /**
-     * 生成 table.render 的 JS 调用片段
-     *
-     * @param array $options 仅支持可 JSON 序列化的配置，不支持 JS 回调函数
-     */
+    /** @throws JsonException */
     public static function script(array $options = []): string
     {
         return Renderer::script($options);

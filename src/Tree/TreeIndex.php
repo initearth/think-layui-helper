@@ -1,210 +1,159 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Initearth\ThinkLayuiHelper\Tree;
 
+use Initearth\ThinkLayuiHelper\Config\TreeConfig;
+use InvalidArgumentException;
+
 /**
- * 扁平树数据索引
- *
- * 一次线性扫描建立主键/父级索引，将后代、祖先与根节点查询从重复全表扫描降为按索引遍历，
- * 并对异常数据的循环引用做防护。
+ * 扁平树数据索引：一次线性扫描建立主键与父级索引，遍历时防止循环引用
  */
 final class TreeIndex
 {
-    /** @var array<int, array> 有效行（保持原始顺序） */
-    private array $rows = [];
+    /** @var list<Node> */
+    private array $nodes = [];
 
-    /** @var array<string, array> 主键 → 行（同 id 保留首条） */
+    /** @var array<string, Node> */
     private array $byId = [];
 
-    /** @var array<string, array<int, array>> 父级 → 直接子级列表 */
+    /** @var array<string, list<Node>> */
     private array $byPid = [];
 
-    public function __construct(array $rows, private FieldMap $fields)
+    public function __construct(iterable $rows, private readonly TreeConfig $config)
     {
-        $pk = $fields->pk;
-        $pid = $fields->pid;
-
         foreach ($rows as $row) {
-            if (!is_array($row) || !isset($row[$pk], $row[$pid])) {
-                continue;
+            if (is_object($row) && method_exists($row, 'toArray')) {
+                $row = $row->toArray();
             }
-            $this->rows[] = $row;
-            $id = (string) $row[$pk];
-            if (!isset($this->byId[$id])) {
-                $this->byId[$id] = $row;
+            if (!is_array($row)) {
+                throw new InvalidArgumentException('Tree row must be an array or an object with toArray().');
             }
-            $this->byPid[(string) $row[$pid]][] = $row;
+
+            $node = Node::fromArray($row, $config);
+            $key  = $node->idKey();
+            if (isset($this->byId[$key])) {
+                throw new InvalidArgumentException("Duplicate tree node id: {$key}");
+            }
+
+            $this->nodes[] = $node;
+            $this->byId[$key] = $node;
+
+            $pid = $node->pidKey();
+            if ($pid !== null) {
+                $this->byPid[$pid][] = $node;
+            }
         }
     }
 
-    public function rows(): array
+    public function config(): TreeConfig
     {
-        return $this->rows;
+        return $this->config;
     }
 
-    /**
-     * @param int|string $id
-     */
-    public function hasId($id): bool
+    /** @return list<Node> */
+    public function nodes(): array
     {
-        return isset($this->byId[(string) $id]);
+        return $this->nodes;
     }
 
-    /**
-     * @param int|string $id
-     */
-    public function rowOf($id): ?array
+    public function find(int|string $id): ?Node
     {
         return $this->byId[(string) $id] ?? null;
     }
 
-    /**
-     * 按父级索引取直接子级（严格字符串匹配）
-     *
-     * @param int|string $pid
-     */
-    public function childrenOf($pid): array
+    /** @return list<Node> */
+    public function childrenOf(int|string|null $pid): array
     {
-        return $this->byPid[(string) $pid] ?? [];
+        $key = $pid === null ? null : (string) $pid;
+
+        return $key === null ? [] : ($this->byPid[$key] ?? []);
     }
 
     /**
-     * 兼容传统 getChild()：宽松比较父级，并以主键作为数组键
+     * 未指定 rootPid 时，pid 为 null 或父级不存在的节点视为根节点
      *
-     * @param int|string $myid
+     * @return list<Node>
      */
-    public function directChildren($myid): array
+    public function roots(int|string|null $rootPid = null): array
     {
-        $result = [];
-        $pk = $this->fields->pk;
-        $pid = $this->fields->pid;
-
-        foreach ($this->rows as $row) {
-            if ($row[$pid] == $myid) {
-                $result[$row[$pk]] = $row;
-            }
+        if ($rootPid !== null) {
+            return $this->childrenOf($rootPid);
         }
 
-        return $result;
-    }
-
-    /**
-     * 获取根节点：未指定 root 时，父级不存在的节点即为根节点
-     *
-     * @param int|string|null $root
-     */
-    public function roots($root = null): array
-    {
         $roots = [];
-        $pidField = $this->fields->pid;
-
-        foreach ($this->rows as $row) {
-            $pid = (string) $row[$pidField];
-            if ($root === null) {
-                if (!isset($this->byId[$pid])) {
-                    $roots[] = $row;
-                }
-            } elseif ($pid === (string) $root) {
-                $roots[] = $row;
+        foreach ($this->nodes as $node) {
+            $pid = $node->pidKey();
+            if ($pid === null || !isset($this->byId[$pid])) {
+                $roots[] = $node;
             }
         }
 
         return $roots;
     }
 
-    /**
-     * 全部后代节点（深度优先，循环引用安全）
-     *
-     * @param int|string $myid
-     */
-    public function descendants($myid, bool $withself = false): array
+    public function parentOf(int|string $id): ?Node
     {
-        $visited  = [(string) $myid => true];
-        $children = $this->collectDescendants((string) $myid, $visited);
+        $pid = $this->find($id)?->pidKey();
 
-        if (!$withself) {
-            return $children;
-        }
-
-        $self = $this->rowOf($myid);
-
-        return $self === null ? $children : array_merge([$self], $children);
+        return $pid === null ? null : ($this->byId[$pid] ?? null);
     }
 
+    /** @return list<Node> 深度优先的全部后代 */
+    public function descendantsOf(int|string $id, bool $includeSelf = false): array
+    {
+        $key = (string) $id;
+        $visited = [$key => true];
+        $result  = $this->collectDescendants($key, $visited);
+
+        if (!$includeSelf) {
+            return $result;
+        }
+
+        $self = $this->byId[$key] ?? null;
+
+        return $self === null ? $result : [$self, ...$result];
+    }
+
+    /** @return list<Node> 顶层 → 直接父级 */
+    public function ancestorsOf(int|string $id, bool $includeSelf = false): array
+    {
+        $self = $this->find($id);
+        if ($self === null) {
+            return [];
+        }
+
+        $visited  = [$self->idKey() => true];
+        $ancestors = $includeSelf ? [$self] : [];
+        $pid      = $self->pidKey();
+
+        while ($pid !== null && !isset($visited[$pid]) && isset($this->byId[$pid])) {
+            $visited[$pid] = true;
+            array_unshift($ancestors, $this->byId[$pid]);
+            $pid = $this->byId[$pid]->pidKey();
+        }
+
+        return $ancestors;
+    }
+
+    /** @param array<string, true> $visited */
     private function collectDescendants(string $pid, array &$visited): array
     {
         $result = [];
-        $pk = $this->fields->pk;
 
-        foreach ($this->childrenOf($pid) as $row) {
-            $id = (string) $row[$pk];
-            if (isset($visited[$id])) {
+        foreach ($this->byPid[$pid] ?? [] as $child) {
+            $key = $child->idKey();
+            if (isset($visited[$key])) {
                 continue;
             }
-            $visited[$id] = true;
-            $result[] = $row;
-            foreach ($this->collectDescendants($id, $visited) as $nested) {
+            $visited[$key] = true;
+            $result[] = $child;
+            foreach ($this->collectDescendants($key, $visited) as $nested) {
                 $result[] = $nested;
             }
         }
 
         return $result;
-    }
-
-    /**
-     * 直接父节点（宽松比较，兼容传统 getParent）
-     *
-     * @param int|string $myid
-     */
-    public function parent($myid): array
-    {
-        $pid = 0;
-        $pk = $this->fields->pk;
-        $pidField = $this->fields->pid;
-
-        foreach ($this->rows as $row) {
-            if ($row[$pk] == $myid) {
-                $pid = $row[$pidField];
-                break;
-            }
-        }
-
-        if (!$pid) {
-            return [];
-        }
-
-        foreach ($this->rows as $row) {
-            if ($row[$pk] == $pid) {
-                return [$row];
-            }
-        }
-
-        return [];
-    }
-
-    /**
-     * 全部祖先节点，顺序为「顶层 → 直接父级」，循环引用安全
-     *
-     * @param int|string $myid
-     */
-    public function ancestors($myid, bool $withself = false): array
-    {
-        $self = $this->rowOf($myid);
-        if ($self === null) {
-            return [];
-        }
-
-        $visited = [(string) $myid => true];
-        $parents = $withself ? [$self] : [];
-        $pid = $self[$this->fields->pid];
-        $pidField = $this->fields->pid;
-
-        while ($pid && !isset($visited[(string) $pid]) && ($parent = $this->rowOf($pid)) !== null) {
-            $visited[(string) $pid] = true;
-            array_unshift($parents, $parent);
-            $pid = $parent[$pidField];
-        }
-
-        return $parents;
     }
 }

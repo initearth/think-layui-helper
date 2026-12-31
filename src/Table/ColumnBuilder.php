@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Initearth\ThinkLayuiHelper\Table;
 
 /**
@@ -7,55 +9,56 @@ namespace Initearth\ThinkLayuiHelper\Table;
  */
 final class ColumnBuilder
 {
-    /**
-     * 生成单个列配置
-     */
     public static function column(string $field, string $title = '', array $options = []): array
     {
-        $column = ['field' => $field];
-        if ($title !== '') {
-            $column['title'] = $title;
-        }
-
-        $column = array_merge($column, $options);
-
-        if (!isset($column['title'])) {
-            $column['title'] = $field;
-        }
-
-        return $column;
+        return array_replace(
+            ['field' => $field, 'title' => $title !== '' ? $title : $field],
+            $options
+        );
     }
 
-    /**
-     * 生成 cols 二维列配置
-     *
-     * @param array $columns  支持字符串简写、列数组、多级表头 children
-     * @param array $defaults 列默认属性
-     */
+    /** 将一列或多列规范化为单行 cols：[[...]] */
     public static function columns(array $columns, array $defaults = []): array
     {
-        if ($columns && !self::isList($columns)) {
+        if ($columns === []) {
+            return [];
+        }
+        if (!array_is_list($columns)) {
             $columns = [$columns];
         }
 
         return [self::normalizeRow($columns, $defaults)];
     }
 
-    /**
-     * 判断数组是否为索引列表
-     */
-    public static function isList(array $array): bool
+    /** 规范化多行表头 cols */
+    public static function rows(array $rows, array $defaults = []): array
     {
-        return $array === [] || array_keys($array) === range(0, count($array) - 1);
+        return array_map(
+            fn (array $row): array => self::normalizeRow(array_is_list($row) ? $row : [$row], $defaults),
+            $rows
+        );
     }
 
-    /**
-     * 规范化一行列配置
-     */
+    /** 规范化 cols：支持单列、单行、多行表头 */
+    public static function cols(array $cols, array $defaults = []): array
+    {
+        if ($cols === []) {
+            return [];
+        }
+        if (!array_is_list($cols)) {
+            return [[self::normalizeColumn($cols, $defaults)]];
+        }
+        $first = $cols[0];
+        if (is_array($first) && array_is_list($first)) {
+            return self::rows($cols, $defaults);
+        }
+
+        return [self::normalizeRow($cols, $defaults)];
+    }
+
     public static function normalizeRow(array $columns, array $defaults = []): array
     {
         $row = [];
-
         foreach ($columns as $column) {
             if (is_string($column)) {
                 $column = ['field' => $column];
@@ -66,14 +69,11 @@ final class ColumnBuilder
         return $row;
     }
 
-    /**
-     * 规范化单个列配置（含多级表头）
-     */
     public static function normalizeColumn(array $column, array $defaults = []): array
     {
-        $column = array_merge($defaults, $column);
+        $column = array_replace($defaults, $column);
 
-        if (!empty($column['children'])) {
+        if (!empty($column['children']) && is_array($column['children'])) {
             $children = [];
             foreach ($column['children'] as $child) {
                 $children[] = self::normalizeColumn((array) $child, $defaults);
@@ -83,14 +83,11 @@ final class ColumnBuilder
             return $column;
         }
 
-        $type = $column['type'] ?? '';
-        if (in_array($type, ['checkbox', 'radio', 'numbers', 'space'], true)) {
+        if (in_array($column['type'] ?? '', ['checkbox', 'radio', 'numbers', 'space'], true)) {
             return $column;
         }
 
-        if (!isset($column['title']) && isset($column['field'])) {
-            $column['title'] = $column['field'];
-        }
+        $column['title'] ??= $column['field'] ?? '';
 
         return $column;
     }

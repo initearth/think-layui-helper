@@ -1,34 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Initearth\ThinkLayuiHelper\Table;
 
-use Initearth\ThinkLayuiHelper\Config\ConfigManager;
+use Initearth\ThinkLayuiHelper\Config\TableConfig;
+use RuntimeException;
 use think\Container;
-use think\facade\Request;
 
 /**
  * Layui table 请求参数解析器
- *
- * 负责分页、排序与搜索条件解析，支持 ThinkPHP 请求上下文与 $_GET / $_POST 回退。
  */
 final class QueryParser
 {
-    /**
-     * 解析分页参数
-     *
-     * @param array $query   请求参数，传空数组时自动读取当前请求
-     * @param array $options pageName / limitName / page / limit / maxLimit
-     */
-    public static function page(array $query = [], array $options = []): array
+    /** @return array{page: int, limit: int, offset: int} */
+    public static function page(TableConfig $config, ?array $query = null): array
     {
-        $query     = $query ?: self::query();
-        $config    = ConfigManager::group('table');
-        $pageName  = $options['pageName'] ?? $config['pageName'] ?? 'page';
-        $limitName = $options['limitName'] ?? $config['limitName'] ?? 'limit';
-        $page      = max(1, (int) ($query[$pageName] ?? $options['page'] ?? $config['page'] ?? 1));
-        $limit     = (int) ($query[$limitName] ?? $options['limit'] ?? $config['limit'] ?? 10);
-        $maxLimit  = max(1, (int) ($options['maxLimit'] ?? $config['maxLimit'] ?? 1000));
-        $limit     = max(1, min($limit, $maxLimit));
+        $query = $query ?? self::requestQuery();
+        $page  = max(1, (int) ($query[$config->pageName] ?? $config->page));
+        $limit = (int) ($query[$config->limitName] ?? $config->limit);
+        $limit = max(1, min($limit, $config->maxLimit));
 
         return [
             'page'   => $page,
@@ -37,69 +28,44 @@ final class QueryParser
         ];
     }
 
-    /**
-     * 解析排序参数
-     *
-     * @param array $allowed 允许排序的字段白名单，为空时不限制
-     * @param array $options query / fieldName / orderName / defaultField / defaultOrder
-     */
-    public static function sort(array $allowed = [], array $options = []): array
+    /** @return array{field: string, order: string} */
+    public static function sort(TableConfig $config, array $allowed = [], ?array $query = null): array
     {
-        $query      = array_key_exists('query', $options) ? (array) $options['query'] : self::query();
-        $config     = ConfigManager::group('table');
-        $fieldName  = $options['fieldName'] ?? $config['fieldName'] ?? 'field';
-        $orderName  = $options['orderName'] ?? $config['orderName'] ?? 'order';
-        $field      = (string) ($query[$fieldName] ?? $options['defaultField'] ?? $config['defaultField'] ?? '');
-        $order      = strtolower((string) ($query[$orderName] ?? $options['defaultOrder'] ?? $config['defaultOrder'] ?? ''));
+        $query = $query ?? self::requestQuery();
+        $field = (string) ($query[$config->fieldName] ?? $config->defaultField);
+        $order = strtolower((string) ($query[$config->orderName] ?? $config->defaultOrder));
 
-        if ($field !== '' && $allowed && !in_array($field, $allowed, true)) {
-            $field = '';
+        if (
+            $field === ''
+            || !in_array($order, ['asc', 'desc'], true)
+            || ($allowed !== [] && !in_array($field, $allowed, true))
+        ) {
+            return ['field' => '', 'order' => ''];
         }
 
-        if (!in_array($order, ['asc', 'desc'], true) || $field === '') {
-            $order = '';
-        }
-
-        return [
-            'field' => $field,
-            'order' => $order,
-        ];
+        return ['field' => $field, 'order' => $order];
     }
 
-    /**
-     * 提取搜索参数（排除分页、排序参数）
-     *
-     * @param array $query   请求参数，传空数组时自动读取当前请求
-     * @param array $except  需要排除的字段
-     * @param array $options pageName / limitName / fieldName / orderName
-     */
-    public static function where(
-        array $query = [],
-        array $except = ['page', 'limit', 'field', 'order'],
-        array $options = []
-    ): array {
-        $query  = $query ?: self::query();
-        $config = ConfigManager::group('table');
+    /** 提取搜索参数：排除自定义参数名与额外排除字段后返回 */
+    public static function where(TableConfig $config, array $except = [], ?array $query = null): array
+    {
+        $excluded = array_merge($except, [
+            $config->pageName,
+            $config->limitName,
+            $config->fieldName,
+            $config->orderName,
+        ]);
 
-        foreach (['pageName' => 'page', 'limitName' => 'limit', 'fieldName' => 'field', 'orderName' => 'order'] as $option => $default) {
-            $name = $options[$option] ?? $config[$option] ?? $default;
-            if ((string) $name !== $default) {
-                $except[] = (string) $name;
-            }
-        }
-
-        return array_diff_key($query, array_flip($except));
+        return array_diff_key($query ?? self::requestQuery(), array_flip($excluded));
     }
 
-    /**
-     * 获取当前请求参数
-     */
-    public static function query(): array
+    private static function requestQuery(): array
     {
-        if (class_exists(Request::class) && Container::getInstance()->has('request')) {
-            return (array) Request::param();
+        $container = Container::getInstance();
+        if (!$container->has('request')) {
+            throw new RuntimeException('No ThinkPHP request bound; pass $query explicitly.');
         }
 
-        return array_merge($_GET ?? [], $_POST ?? []);
+        return (array) $container->make('request')->param();
     }
 }

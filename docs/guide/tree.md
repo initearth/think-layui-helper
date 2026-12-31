@@ -1,8 +1,8 @@
 # 树形组件
 
-`LayuiTree` 将扁平数据转换为 Layui `tree` / `treeTable` / `menu` / `nav` 所需格式，并保留传统的树形数组方法。
+`LayuiTree` 将扁平数据转换为 Layui `tree` / `treeTable` / `menu` / `nav` / `form select` 所需格式，并提供节点查询方法。构造时一次线性扫描建立主键与父级索引，所有遍历均对循环引用安全。
 
-四个输出方法以配置的 `id` / `pid` / `title` 为输入，返回结构始终以 `id` / `title` 为前端默认字段。
+各输出方法以配置的 `id` / `pid` / `title` 为输入，返回结构始终以 `id` / `title` 为前端默认字段。选择框 `toSelect()` 详见 [选择框](/guide/select)。
 
 ## tree
 
@@ -22,7 +22,7 @@ layui.use(function () {
 });
 ```
 
-选项：`root`（根节点 pid，默认把父级不存在的节点视为根）、`children`（子级字段名，默认取配置的 `children`）。
+选项：`rootPid`（指定严格的根 pid，如 `0`；默认把 `pid` 为 `null` 或父级不存在的节点视为根）、`childrenKey`（子级字段名，默认取配置的 `children`）。
 
 ## treeTable
 
@@ -46,17 +46,17 @@ treeTable.render({
 });
 ```
 
-如需保留 `pid` 字段，传入 `['pid' => 'pid']`，并在前端同步配置：
+如需保留 `pid` 字段，传入 `pidKey: 'pid'`，并在前端同步配置：
 
 ```php
-$data = $tree->toTreeTable(['pid' => 'pid']);
+$data = $tree->toTreeTable(pidKey: 'pid');
 ```
 
 ```js
 tree: { customName: { pid: 'pid' }, data: { rootPid: 0 } }
 ```
 
-选项：`root`、`pid`（输出父级字段名，默认 `parentId`）、`isParent`（默认 `isParent`，传 `false` 不输出）。
+选项：`rootPid`、`pidKey`（默认 `parentId`）、`isParentKey`（默认 `isParent`，传 `null` 不输出）。
 
 ## menu
 
@@ -79,11 +79,11 @@ layui.use(function () {
 });
 ```
 
-选项：`id`、`filter`、`class`、`href`、`selected`、`expanded`、`escape`。
+选项：`id`、`filter`、`class`、`href`、`selected`、`expanded`。
 
 ## nav
 
-`toNav()` 输出 `ul.layui-nav` 的完整 HTML；`tree` 开启垂直导航，`side` 开启侧边模式：
+`toNav()` 输出 `ul.layui-nav` 的完整 HTML；`tree` 开启垂直导航，`side` 开启侧边模式，`accordion` 开启手风琴：
 
 ```php
 echo $tree->toNav([
@@ -107,7 +107,7 @@ layui.use(function () {
 
 nav 只支持两级菜单，第三级及更深的节点会平铺到第二级。
 
-选项：`id`、`filter`、`class`、`href`、`selected`、`expanded`、`escape`、`tree`、`side`、`accordion`。
+选项：`id`、`filter`、`class`、`href`、`selected`、`expanded`、`tree`、`side`、`accordion`。
 
 ## href 与选中状态
 
@@ -122,29 +122,22 @@ $tree->toNav(['href' => function (array $node) {
 - 节点数据自身包含 `href` 字段时会优先使用该字段。
 - `selected` 接受单个 id 或 id 数组。
 - `expanded` 接受 `true`（全部展开）、单个 id 或 id 数组。
-- HTML 输出默认做转义，传 `'escape' => false` 可关闭。
+- HTML 输出始终转义，未知渲染选项会抛出 `InvalidArgumentException`。
 
-## 传统树形方法
+## 节点查询
 
 ```php
-// 带前缀的树形数组
-$data = $tree->getTreeArray(0);
-
-// 拍平为二维数组（默认使用配置的 title 字段）
-$rows = $tree->getTreeList($data);
-
-// 组装嵌套 children
-$nested = $tree->multipleChild();
+$tree->childrenOf(1);              // 直接子级（list<array>）
+$tree->descendantsOf(1);           // 全部后代（深度优先）
+$tree->descendantIdsOf(1, true);   // 后代 ID，含自身
+$tree->parentOf(6);                // 直接父级，?array
+$tree->ancestorsOf(6);             // 全部祖先，顶层 → 直接父级
+$tree->ancestorIdsOf(6, true);     // 祖先 ID，含自身
 ```
-
-此外还提供 `getChild`、`getChildren`、`getChildrenIds`、`getParent`、`getParents`、`getParentsIds` 等节点查询方法，详见 [LayuiTree API](/api/tree)。
 
 ## 注意事项
 
-- `instance()` 为进程内单例，多次调用 `init()` 会复用同一实例；需要独立实例时直接 `new LayuiTree()`。
-- `LayuiTree::instance()` 的基类与子类分别持有各自的单例。
-- `getParents()` 返回顺序为「顶层 → 直接父级」。
-- `getTreeArray()` / `toTree()` / `toTreeTable()` / `multipleChild()` 均对循环引用做了防护。
-- `multipleChild()` 会为有子级的节点写入子级字段，没有子级的节点不写入该字段（读取时建议用 `?? []`）。
-- `toTree()` / `toTreeTable()` 默认把「父级 id 不存在」的节点视为根节点；传 `root` 可指定严格的根 pid（例如 `0`）。
+- `LayuiTree` 不可变：`withRows()` / `withConfig()` 返回新实例，原实例不变。
+- 每行数据必须包含配置的 `id` 与 `pid` 字段（支持 `null` 作为根），重复 id 或非法类型会抛出 `InvalidArgumentException`。
+- `toTree()` / `toTreeTable()` 默认把「父级 id 不存在」的节点视为根节点；传 `rootPid` 可指定严格的根 pid（例如 `0`）。
 - `toTreeTable()` 只输出可被树覆盖到的节点，存在循环引用的节点不会输出。

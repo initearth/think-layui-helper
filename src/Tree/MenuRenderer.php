@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Initearth\ThinkLayuiHelper\Support\Html;
@@ -9,68 +11,57 @@ use Initearth\ThinkLayuiHelper\Support\Html;
  */
 final class MenuRenderer extends HtmlRenderer
 {
-    public function render(array $nodes, array $options = []): string
+    /** @param list<array> $nodes */
+    public function render(array $nodes, string $childrenKey, RenderOptions $options = new RenderOptions()): string
     {
-        $options = array_merge([
-            'id'       => null,
-            'filter'   => null,
-            'class'    => '',
-            'href'     => 'javascript:;',
-            'selected' => null,
-            'expanded' => false,
-            'escape'   => true,
-        ], $options);
-
-        return '<ul ' . $this->containerAttributes('layui-menu ' . $options['class'], $options) . ">\n"
-            . $this->renderItems($nodes, 1, $options)
+        return '<ul ' . $this->containerAttributes('layui-menu ' . $options->class, $options) . ">\n"
+            . $this->renderItems($nodes, $childrenKey, $options, 1)
             . "</ul>\n";
     }
 
-    private function renderItems(array $nodes, int $level, array $options): string
+    private function renderItems(array $nodes, string $childrenKey, RenderOptions $options, int $level): string
     {
-        $html    = '';
-        $indent  = str_repeat('  ', $level);
-        $escape  = (bool) $options['escape'];
-        $pk      = $this->fields->pk;
-        $titleField = $this->fields->title;
+        $html       = '';
+        $indent     = str_repeat('  ', $level);
+        $idField    = $this->config->id;
+        $titleField = $this->config->title;
 
         foreach ($nodes as $node) {
-            $id         = $node[$pk] ?? '';
+            $id         = $node[$idField] ?? '';
             $title      = (string) ($node[$titleField] ?? '');
-            $children   = $node['__children'] ?? [];
-            $class      = [];
+            $children   = $node[$childrenKey] ?? [];
+            $classes    = [];
             $layOptions = ['id' => $id];
 
-            if ($children) {
-                $class[]            = 'layui-menu-item-group';
-                $layOptions['type'] = 'group';
-                if ($this->isFlagged($id, $options['expanded'])) {
-                    $class[] = 'layui-menu-item-down';
+            if ($children !== []) {
+                $classes[]            = 'layui-menu-item-group';
+                $layOptions['type']   = 'group';
+                if ($this->matches($id, $options->expanded)) {
+                    $classes[] = 'layui-menu-item-down';
                 }
             }
-            if ($this->isFlagged($id, $options['selected'])) {
-                $class[] = 'layui-menu-item-checked';
+            if ($this->matches($id, $options->selected)) {
+                $classes[] = 'layui-menu-item-checked';
             }
 
             $html .= $indent . '<li';
-            if ($class) {
-                $html .= ' class="' . implode(' ', $class) . '"';
+            if ($classes !== []) {
+                $html .= ' class="' . implode(' ', $classes) . '"';
             }
-            $html .= " lay-options='" . Html::jsonAttribute($layOptions, $escape) . "'>\n";
+            $html .= " lay-options='" . Html::jsonAttribute($layOptions) . "'>\n";
             $html .= $indent . '  <div class="layui-menu-body-title">';
 
-            if ($children) {
-                $html .= $this->escape($title, $escape);
+            if ($children !== []) {
+                $html .= $this->e($title);
             } else {
-                $html .= '<a href="' . $this->escape($this->nodeHref($node, $options), $escape) . '">'
-                    . $this->escape($title, $escape) . '</a>';
+                $html .= '<a href="' . $this->e($this->hrefFor($node, $options)) . '">'
+                    . $this->e($title) . '</a>';
             }
-
             $html .= "</div>\n";
 
-            if ($children) {
+            if ($children !== []) {
                 $html .= $indent . "  <ul>\n"
-                    . $this->renderItems($children, $level + 2, $options)
+                    . $this->renderItems($children, $childrenKey, $options, $level + 2)
                     . $indent . "  </ul>\n";
             }
 

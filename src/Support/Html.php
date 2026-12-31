@@ -1,41 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Initearth\ThinkLayuiHelper\Support;
 
+use JsonException;
+
 /**
- * HTML 与 JSON 属性输出工具
+ * HTML 与 JSON 属性输出
  */
 final class Html
 {
-    private const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
-
-    /**
-     * HTML 转义
-     */
-    public static function escape(string $value, bool $escape = true): string
+    public static function escape(string $value): string
     {
-        return $escape ? htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : $value;
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /**
-     * 编码为可嵌入属性的 JSON
+     * 编码为可安全放入单引号 HTML 属性的 JSON
      */
-    public static function encode(array $data): string
+    public static function jsonAttribute(array $data): string
     {
-        $json = json_encode($data, self::JSON_FLAGS);
-
-        return $json === false ? '{}' : $json;
-    }
-
-    /**
-     * 将 JSON 安全地放入单引号包裹的 HTML 属性中
-     */
-    public static function jsonAttribute(array $data, bool $escape = true): string
-    {
-        $json = self::encode($data);
-        if (!$escape) {
-            return $json;
-        }
+        $json = json_encode(
+            $data,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
 
         return str_replace(
             ['&', "'", '<', '>'],

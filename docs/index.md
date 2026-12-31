@@ -15,11 +15,11 @@ hero:
 
 features:
   - title: 开箱即用
-    details: 面向 ThinkPHP 8，自动注册服务并发布配置文件，默认 id / pid / title 字段即可驱动。
+    details: 面向 ThinkPHP 8 与 PHP 8.3+，服务自动注册，默认 id / pid / title 字段即可驱动。
   - title: 全组件适配
-    details: 输出 tree 嵌套数据、treeTable 平铺数据、menu / nav 的 HTML，以及 table 的响应与列配置。
-  - title: 字段可配置
-    details: 在 config/layui_helper.php 统一配置字段名与分页、排序参数，兼容旧版扁平配置。
-  - title: 模块化结构
-    details: 门面类保持完整公开 API，底层按配置、索引、数据构建与 HTML 渲染分层实现，树遍历线性建索引且循环引用安全。
+    details: 输出 tree 嵌套数据、treeTable 平铺数据、menu / nav / form select 的 HTML，以及 table 的响应与列配置。
+  - title: 类型安全
+    details: 只读配置对象、不可变树实例、严格类型与未知配置键校验，避免隐式全局状态。
+  - title: 高性能与循环安全
+    details: 线性建索引，节点查询与树构建均对异常循环引用做访问标记防护。
 ---

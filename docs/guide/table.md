@@ -18,10 +18,10 @@ return json(LayuiTable::response($paginator));
 {"code":0,"msg":"","count":100,"data":[...]}
 ```
 
-支持数组、`think\Collection`、ThinkPHP 分页对象。自定义字段：
+支持数组、`think\Collection`、`think\Paginator`、`Traversable` 以及含 `toArray()` 的对象/行；不支持的类型会抛出 `InvalidArgumentException`。自定义字段：
 
 ```php
-LayuiTable::response($list, $total, [
+LayuiTable::response($list, count: $total, options: [
     'statusName' => 'status',
     'msgName'    => 'message',
     'countName'  => 'total',
@@ -40,14 +40,20 @@ return json(LayuiTable::error('参数错误'));
 ```php
 $page  = LayuiTable::page();                      // ['page'=>1,'limit'=>10,'offset'=>0]
 $sort  = LayuiTable::sort(['id', 'created_at']);  // ['field'=>'id','order'=>'desc']
-$where = LayuiTable::where();                     // 排除 page/limit/field/order 后的搜索参数
+$where = LayuiTable::where();                     // 排除分页、排序参数后的搜索参数
 ```
 
-- `page()` 默认读取请求的 `page` / `limit`，并限制 `limit` 最大值（默认 1000）。
-- `sort()` 默认读取请求的 `field` / `order`，`order` 只接受 `asc` / `desc`，字段不在白名单时返回空。
-- `where()` 自动排除分页、排序参数，剩余字段可直接用于查询条件；自定义参数名时传入第三参数 `['pageName' => 'p', 'limitName' => 'size', 'fieldName' => 'sortBy', 'orderName' => 'sortOrder']` 一并排除。
+- 三个方法的第一个参数均为 `$options`，第二个可选参数 `$query` 用于显式传入请求参数；`$query` 为 `null` 时读取当前 `Request::param()`，传 `[]` 表示显式空参数。
+- `page()` 默认读取配置的 `page` / `limit`，并限制 `limit` 最大值（默认 1000）。
+- `sort()` 默认读取配置的 `field` / `order`，`order` 只接受 `asc` / `desc`，字段不在白名单时返回空。
+- `where()` 按实际生效的参数名排除分页、排序字段，以及额外传入的 `$except`，剩余字段可直接用于查询条件；自定义参数名时不会误排除默认名称。
 
-`LayuiTable` 在 ThinkPHP 应用内自动读取当前请求的 `page` / `limit` / `field` / `order`；无请求上下文时回退到 `$_GET` / `$_POST`。
+```php
+LayuiTable::page(
+    options: ['pageName' => 'p', 'limitName' => 'size'],
+    query: ['p' => 2, 'size' => 20],
+);
+```
 
 ## 列配置与渲染
 
@@ -60,10 +66,11 @@ $cols = LayuiTable::columns([
 ]);
 ```
 
-也可以单列构建：
+也可以单列构建或多行表头：
 
 ```php
-$col = LayuiTable::column('status', '状态', ['sort' => true]);
+$col  = LayuiTable::column('status', '状态', ['sort' => true]);
+$rows = LayuiTable::rows([$cols[0], $cols[1]]);
 ```
 
 生成 `table.render` 配置：
@@ -91,7 +98,7 @@ echo LayuiTable::script([
 ```
 
 ::: warning
-`script()` 只适用于可 JSON 序列化的配置，不能包含 `done` / `toolbar` 等 JS 回调函数。
+`script()` 只适用于可 JSON 序列化的配置，不能包含 `done` / `toolbar` 等 JS 回调函数；序列化失败会抛出 `JsonException`。
 :::
 
 完整方法列表见 [LayuiTable API](/api/table)。

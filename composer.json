@@ -1,15 +1,14 @@
 {
     "name": "initearth/think-layui-helper",
-    "description": "ThinkPHP tree helper for Layui tree, treeTable, table, menu and nav components.",
+    "description": "ThinkPHP 8 tree and table helper for Layui tree, treeTable, table, menu and nav components.",
     "type": "library",
     "keywords": [
         "layui",
         "tree",
-        "treeTable",
+        "tree-table",
         "table",
         "menu",
         "nav",
-        "tree-structure",
         "category",
         "thinkphp"
     ],
@@ -20,7 +19,8 @@
         }
     ],
     "require": {
-        "php": ">=8.0",
+        "php": "^8.3",
+        "ext-json": "*",
         "topthink/framework": "^8.0"
     },
     "autoload": {
@@ -40,9 +40,10 @@
     },
     "scripts": {
         "test": [
-            "php tests/layui_tree_test.php",
-            "php tests/layui_table_test.php",
-            "php tests/thinkphp_config_test.php"
+            "php tests/tree_test.php",
+            "php tests/select_test.php",
+            "php tests/table_test.php",
+            "php tests/config_test.php"
         ]
     },
     "config": {

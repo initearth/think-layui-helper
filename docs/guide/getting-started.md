@@ -1,6 +1,6 @@
 # 快速开始
 
-`initearth/think-layui-helper` 是面向 ThinkPHP 8 的树形结构与 Layui 组件扩展，可把扁平数据（默认 `id` / `pid` / `title`）转换为 Layui `tree`、`treeTable`、`table`、`menu`、`nav` 所需的数据、配置或 HTML，也可用于无限极分类。
+`initearth/think-layui-helper` 是面向 ThinkPHP 8（PHP 8.3+）的树形结构与 Layui 组件扩展，可把扁平数据（默认 `id` / `pid` / `title`）转换为 Layui `tree`、`treeTable`、`table`、`menu`、`nav` 所需的数据、配置或 HTML。
 
 ## 安装
 
@@ -35,13 +35,15 @@ $list = [
 ```php
 use Initearth\ThinkLayuiHelper\LayuiTree;
 
-$tree = LayuiTree::instance()->init($list);
+$tree = new LayuiTree($list);
 
 $treeData  = $tree->toTree();                  // tree.render 的 data
 $tableData = $tree->toTreeTable();             // treeTable.render 的 data
 $menuHtml  = $tree->toMenu();                  // <ul class="layui-menu">…
 $navHtml   = $tree->toNav(['tree' => true]);   // 垂直导航 HTML
 ```
+
+`LayuiTree` 是不可变对象：构造时建立索引，`withRows()` / `withConfig()` 返回新实例，不会修改已有实例。
 
 ## 在控制器中返回 JSON
 
@@ -56,7 +58,7 @@ class Menu
     {
         $list = \app\model\Menu::select()->toArray();
 
-        return json(LayuiTree::instance()->init($list)->toTree());
+        return json((new LayuiTree($list))->toTree());
     }
 }
 ```

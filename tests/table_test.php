@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * LayuiTable 自测：php tests/table_test.php
+ */
+
+require __DIR__ . '/bootstrap.php';
+require __DIR__ . '/TestCase.php';
+
+use Initearth\ThinkLayuiHelper\Config\TableConfig;
+use Initearth\ThinkLayuiHelper\LayuiTable;
+use think\Collection;
+use think\Container;
+use think\paginator\driver\Bootstrap;
+use think\Request;
+
+$rows = [
+    ['id' => 1, 'title' => 'A'],
+    ['id' => 2, 'title' => 'B'],
+];
+
+// 响应
+TestCase::same('response default', LayuiTable::response($rows), [
+    'code' => 0, 'msg' => '', 'count' => 2, 'data' => $rows,
+]);
+TestCase::same('response custom count', LayuiTable::response($rows, 100)['count'], 100);
+TestCase::same('response Collection', LayuiTable::response(new Collection($rows)), [
+    'code' => 0, 'msg' => '', 'count' => 2, 'data' => $rows,
+]);
+TestCase::same('response Paginator', LayuiTable::response(new Bootstrap($rows, 10, 1, 100)), [
+    'code' => 0, 'msg' => '', 'count' => 100, 'data' => $rows,
+]);
+TestCase::same('response Paginator with count override',
+    LayuiTable::response(new Bootstrap($rows, 10, 1, 100), 55)['count'], 55);
+
+$model = new class {
+    public function toArray(): array { return ['id' => 9, 'title' => 'M']; }
+};
+TestCase::same('response object rows', LayuiTable::response([$model])['data'], [['id' => 9, 'title' => 'M']]);
+TestCase::throws('response rejects scalar', InvalidArgumentException::class,
+    static fn () => LayuiTable::response('invalid'));
+
+$custom = LayuiTable::response($rows, 100, [
+    'statusName' => 'status',
+    'statusCode' => 200,
+    'msgName'    => 'message',
+    'countName'  => 'total',
+    'dataName'   => 'rows',
+    'msg'        => 'ok',
+]);
+TestCase::same('response custom keys', array_keys($custom), ['status', 'message', 'total', 'rows']);
+TestCase::same('response custom values', [$custom['status'], $custom['message'], $custom['total']], [200, 'ok', 100]);
+TestCase::same('response error', LayuiTable::error('失败'), ['code' => 1, 'msg' => '失败']);
+TestCase::same('response error custom', LayuiTable::error('失败', 500, ['statusName' => 'status', 'msgName' => 'message']),
+    ['status' => 500, 'message' => '失败']);
+
+// 分页
+TestCase::same('page parse', LayuiTable::page([], ['page' => '3', 'limit' => '20']),
+    ['page' => 3, 'limit' => 20, 'offset' => 40]);
+TestCase::same('page boundary', LayuiTable::page(['maxLimit' => 100], ['page' => '0', 'limit' => '9999']),
+    ['page' => 1, 'limit' => 100, 'offset' => 0]);
+TestCase::same('page default limit', LayuiTable::page(['limit' => 15], ['page' => '2']),
+    ['page' => 2, 'limit' => 15, 'offset' => 15]);
+TestCase::same('page custom names', LayuiTable::page(['pageName' => 'p', 'limitName' => 'size'], ['p' => '2', 'size' => '5']),
+    ['page' => 2, 'limit' => 5, 'offset' => 5]);
+
+// 排序
+TestCase::same('sort parse', LayuiTable::sort(['id', 'title'], [], ['field' => 'title', 'order' => 'DESC']),
+    ['field' => 'title', 'order' => 'desc']);
+TestCase::same('sort whitelist', LayuiTable::sort(['id'], [], ['field' => 'password', 'order' => 'asc']),
+    ['field' => '', 'order' => '']);
+TestCase::same('sort invalid order', LayuiTable::sort(['id'], [], ['field' => 'id', 'order' => 'drop']),
+    ['field' => '', 'order' => '']);
+TestCase::same('sort default', LayuiTable::sort(['id'], ['defaultField' => 'id', 'defaultOrder' => 'asc'], []),
+    ['field' => 'id', 'order' => 'asc']);
+TestCase::same('sort custom names', LayuiTable::sort([], ['fieldName' => 'sortBy', 'orderName' => 'sortOrder'],
+    ['sortBy' => 'title', 'sortOrder' => 'desc']), ['field' => 'title', 'order' => 'desc']);
+
+// 搜索条件
+TestCase::same('where parse', LayuiTable::where([], [], [
+    'page' => 2, 'limit' => 10, 'field' => 'id', 'order' => 'desc', 'keyword' => 'abc',
+]), ['keyword' => 'abc']);
+TestCase::same('where custom names does not exclude default names', LayuiTable::where([], [
+    'pageName' => 'p', 'limitName' => 'size', 'fieldName' => 'sortBy', 'orderName' => 'sortOrder',
+], ['p' => 2, 'size' => 10, 'sortBy' => 'id', 'sortOrder' => 'asc', 'page' => 9, 'keyword' => 'abc']),
+    ['page' => 9, 'keyword' => 'abc']);
+TestCase::same('where extra except', LayuiTable::where(['token'], [], ['keyword' => 'abc', 'token' => 'x']),
+    ['keyword' => 'abc']);
+
+// 请求上下文读取
+Container::getInstance()->instance('request', (new Request())->withGet([
+    'page' => 3, 'limit' => 20, 'field' => 'title', 'order' => 'desc', 'keyword' => 'abc',
+]));
+TestCase::same('page reads request', LayuiTable::page(), ['page' => 3, 'limit' => 20, 'offset' => 40]);
+TestCase::same('sort reads request', LayuiTable::sort(['title']), ['field' => 'title', 'order' => 'desc']);
+TestCase::same('where reads request', LayuiTable::where(), ['keyword' => 'abc']);
+TestCase::same('explicit empty query overrides request', LayuiTable::page([], []),
+    ['page' => 1, 'limit' => 10, 'offset' => 0]);
+
+// 列配置
+$cols = LayuiTable::columns([
+    'id',
+    ['field' => 'title', 'width' => 200],
+    ['type' => 'checkbox', 'fixed' => 'left'],
+], ['align' => 'center']);
+TestCase::same('columns wrapper', count($cols), 1);
+TestCase::same('columns string field', $cols[0][0], ['align' => 'center', 'field' => 'id', 'title' => 'id']);
+TestCase::same('columns title default', $cols[0][1]['title'], 'title');
+TestCase::same('columns type', $cols[0][2]['type'], 'checkbox');
+TestCase::same('columns checkbox has no title', array_key_exists('title', $cols[0][2]), false);
+TestCase::same('columns single column', LayuiTable::columns(['field' => 'id', 'title' => 'ID']),
+    [[['field' => 'id', 'title' => 'ID']]]);
+TestCase::same('column', LayuiTable::column('status', '状态', ['sort' => true]),
+    ['field' => 'status', 'title' => '状态', 'sort' => true]);
+TestCase::same('column title default', LayuiTable::column('name')['title'], 'name');
+
+$group = LayuiTable::columns([
+    ['title' => '地址', 'children' => [
+        ['field' => 'province'],
+        ['field' => 'city', 'width' => 100],
+    ]],
+]);
+TestCase::same('columns children count', count($group[0][0]['children']), 2);
+TestCase::same('columns children title', $group[0][0]['children'][0]['title'], 'province');
+TestCase::same('rows multi header', count(LayuiTable::rows([['id'], ['title']])), 2);
+
+// render / script
+$config = LayuiTable::render(['elem' => '#table-demo', 'cols' => ['id', 'title']]);
+TestCase::same('render cols wrapped', $config['cols'], [[
+    ['field' => 'id', 'title' => 'id'],
+    ['field' => 'title', 'title' => 'title'],
+]]);
+TestCase::same('render defaults', [$config['page'], $config['limit'], $config['cellMinWidth']], [true, 10, 80]);
+TestCase::same('render limits', count($config['limits']), 5);
+TestCase::same('render keeps two dimensional cols',
+    LayuiTable::render(['cols' => [[['field' => 'id', 'title' => 'ID']]]])['cols'][0][0]['title'], 'ID');
+TestCase::same('render single column', LayuiTable::render(['cols' => ['field' => 'id', 'title' => 'ID']])['cols'],
+    [[['field' => 'id', 'title' => 'ID']]]);
+
+$script = LayuiTable::script(['elem' => '#table-demo', 'cols' => ['id']]);
+TestCase::contains('script module', $script, "layui.use('table'");
+TestCase::contains('script render', $script, 'table.render(');
+TestCase::contains('script json', $script, '"#table-demo"');
+TestCase::notContains('script escapes closing tag',
+    LayuiTable::script(['elem' => '#x', 'title' => '</script><script>alert(1)</script>']), '</script>');
+TestCase::throws('script rejects non-serializable value', JsonException::class,
+    static fn () => LayuiTable::script(['cols' => ['id'], 'bad' => fopen('php://memory', 'r')]));
+
+// 配置值对象
+TestCase::same('table config with', TableConfig::fromApp()->with(['statusName' => 'status'])->statusName, 'status');
+TestCase::throws('table config rejects unknown key', InvalidArgumentException::class,
+    static fn () => TableConfig::fromArray(['unknown' => 1]));
+
+TestCase::finish();
