@@ -7,7 +7,9 @@
 | 类 | 输出方法 | 说明 |
 | --- | --- | --- |
 | `LayuiTree` | `toTree(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui tree 嵌套数据；默认参数下的结果在实例内缓存 |
+| `LayuiTree` | `toHtml()` / `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` | tree HTML 容器与 `tree.render` 配置、`*Json()` 与脚本 |
 | `LayuiTreeTable` | `toTreeTable(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui treeTable 平铺数据（深度优先） |
+| `LayuiTreeTable` | `toHtml()` / `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` | treeTable HTML 容器与 `treeTable.render` 配置、`*Json()` 与脚本 |
 | `LayuiMenu` | `toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui menu 的 HTML 结构 |
 | `LayuiNav` | `toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui nav 的 HTML 结构 |
 | `LayuiSelect` | `toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui 2 form select 的 HTML 结构 |
@@ -21,6 +23,17 @@
 - `disabled`：节点是否禁用；源字段由 `tree.disabled` 指定。
 
 `checked` / `disabled` 兼容 `bool`、`0/1`、`'0'/'1'`、`'true'/'false'` 与 `null`，统一输出布尔值；对应配置设为 `''` 可关闭源字段映射（传入 id 数组仍会输出状态）。
+
+### HTML 容器与 render 配置
+
+`LayuiTree::toHtml(array $options = []): string` 输出 `<div id="..." class="layui-tree"></div>`；`LayuiTreeTable::toHtml()` 输出 `<table id="..." class="layui-table"></table>`。二者均支持 `elem` / `class` / `style`。
+
+`toRenderConfig(array $options = [], array $selectedIds = [], array $disabledIds = []): array` 返回官方 render 配置数组（含 `data`）：
+
+- `TreeRenderOptions`（`tree`）：`elem`、`id`、`showCheckbox`、`edit`、`accordion`、`onlyIconControl`、`isJump`、`showLine`、`customName`、`text`，以及 JS 回调 `click` / `oncheck` / `operate`。
+- `TreeTableRenderOptions`（`treeTable`）：`elem`、`id`、`cols`、`height`、`page`、`limit`、`limits`、`cellMinWidth`、`title`、`skin`、`size`、`even`、`mode`（`flat` / `nested`）、`tree`（官方 `tree` 子选项与 `async`），支持 `beforeExpand` / `onExpand` / `tree.async.format` JS 回调。
+
+`toRenderJson()` 输出可嵌入 HTML 的纯 JSON（移除 JS 回调键）；`toRenderScript()` 输出完整 `layui.use` 调用并还原 JS 函数表达式。详见 [输出形式与能力矩阵](/guide/output-formats)。
 
 ## 共享数据源 TreeSource
 

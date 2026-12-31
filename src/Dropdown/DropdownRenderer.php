@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkLayuiHelper\Dropdown;
 
+use Initearth\ThinkLayuiHelper\Support\Arr;
+use Initearth\ThinkLayuiHelper\Support\Html;
+use Initearth\ThinkLayuiHelper\Support\Values;
+use InvalidArgumentException;
 use JsonException;
 
 /**
@@ -74,6 +78,53 @@ final class DropdownRenderer
         return $config;
     }
 
+    /** 输出可直接嵌入 HTML 的纯 JSON（不含 JS 表达式占位符） */
+    public static function json(DropdownOptions $options): string
+    {
+        return Html::json(self::stripPlaceholders(self::config($options)));
+    }
+
+    /** 输出带官方 lay-options 属性 JSON 的触发元素 HTML */
+    public static function html(DropdownOptions $options, array $htmlOptions = []): string
+    {
+        Arr::assertKnownKeys($htmlOptions, ['tag', 'class', 'title', 'icon', 'filter', 'style'], 'dropdown html option');
+
+        $tag      = Values::string($htmlOptions['tag'] ?? 'button', 'dropdown html option tag');
+        $class    = Values::string($htmlOptions['class'] ?? 'layui-btn', 'dropdown html option class');
+        $title    = Values::string($htmlOptions['title'] ?? '下拉菜单', 'dropdown html option title');
+        $icon     = Values::string($htmlOptions['icon'] ?? 'layui-icon layui-icon-down', 'dropdown html option icon');
+        $filter   = Values::string($htmlOptions['filter'] ?? null, 'dropdown html option filter', true);
+        $style    = Values::string($htmlOptions['style'] ?? null, 'dropdown html option style', true);
+        if (!in_array($tag, ['button', 'a', 'span', 'div'], true)) {
+            throw new InvalidArgumentException('dropdown html option tag must be button, a, span or div.');
+        }
+
+        $config   = self::config($options);
+        unset($config['elem'], $config['data'], $config['show']);
+        $layOptions = self::stripPlaceholders($config);
+
+        $elem  = $options->elem ?? 'layui-dropdown';
+        $html  = '<' . $tag . ' id="' . Html::escape($elem) . '"';
+        if ($class !== '') {
+            $html .= ' class="' . Html::escape($class) . '"';
+        }
+        if ($filter !== null && $filter !== '') {
+            $html .= ' lay-filter="' . Html::escape($filter) . '"';
+        }
+        if ($style !== null) {
+            $html .= ' style="' . Html::escape($style) . '"';
+        }
+        if ($layOptions !== []) {
+            $html .= " lay-options='" . Html::jsonAttribute($layOptions) . "'";
+        }
+        $html .= '>' . Html::escape($title);
+        if ($icon !== '') {
+            $html .= ' <i class="' . Html::escape($icon) . ' layui-font-12"></i>';
+        }
+
+        return $html . '</' . $tag . ">\n";
+    }
+
     /** @throws JsonException */
     public static function script(DropdownOptions $options): string
     {
@@ -141,6 +192,20 @@ final class DropdownRenderer
             }
             $cursor = &$cursor[$key]['child'];
         }
+    }
+
+    /** @param array<string, mixed> $data @return array<string, mixed> */
+    private static function stripPlaceholders(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (Html::isJsPlaceholder($value, self::JS_PREFIX)) {
+                unset($data[$key]);
+            } elseif (is_array($value)) {
+                $data[$key] = self::stripPlaceholders($value);
+            }
+        }
+
+        return $data;
     }
 
     private static function safeJs(string $expression): string

@@ -7,6 +7,7 @@ namespace Initearth\ThinkLayuiHelper\Layui;
 use Initearth\ThinkLayuiHelper\Page\PageOptions;
 use Initearth\ThinkLayuiHelper\Page\PageRenderer;
 use Initearth\ThinkLayuiHelper\Page\PageUrl;
+use Initearth\ThinkLayuiHelper\Support\Html;
 use JsonException;
 
 /**
@@ -23,6 +24,15 @@ final class LayuiPage
     public static function config(array $options = []): array
     {
         return PageRenderer::config(self::options($options));
+    }
+
+    /** 输出可直接嵌入 HTML 的 laypage.render 配置 JSON（动态跳转需使用 script()） */
+    public static function configJson(array $options = []): string
+    {
+        $config = self::config($options);
+        unset($config['jump']);
+
+        return Html::json($config);
     }
 
     /** 生成完整的 layui.use('laypage', ...) 调用片段 */

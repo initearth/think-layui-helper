@@ -4,6 +4,8 @@
 
 构造时一次线性扫描建立主键、父级与根节点索引，所有遍历均对循环引用安全。选择框 `LayuiSelect` 详见 [选择框](/guide/select)。
 
+`LayuiTree` / `LayuiTreeTable` 除 JSON 接口数据（`toTree()` / `toTreeTable()`）外，还提供 `toHtml()` 容器与 `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` 的 `render` 配置，详见 [输出形式与能力矩阵](/guide/output-formats)，`menu` / `nav` 为纯 HTML 组件。
+
 ## 组件入口与统一签名
 
 五个输出方法采用相同签名：

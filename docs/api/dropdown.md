@@ -10,6 +10,8 @@
 | --- | --- |
 | `options(array $options = []): DropdownOptions` | 返回只读下拉菜单选项对象 |
 | `config(array $options = []): array` | 生成 `dropdown.render` 配置数组；JS 表达式以 `__LAYUI_DROPDOWN_JS__...__` 占位 |
+| `configJson(array $options = []): string` | 生成可嵌入 HTML 的纯配置 JSON（移除 JS 表达式占位符） |
+| `html(array $options = [], array $htmlOptions = []): string` | 生成带官方 `lay-options` 属性 JSON 的触发元素 HTML；`$htmlOptions` 支持 `tag` / `class` / `title` / `icon` / `filter` / `style` |
 | `script(array $options = []): string` | 生成完整的 `layui.use(function () { dropdown.render(...) })` 脚本，还原 JS 表达式 |
 | `items(array $items = [], array $disabledIds = []): array` | 规范化官方 `data` 菜单项（支持无限层级 `child` 与禁用 id） |
 | `data(iterable $rows = [], array $options = [], array $disabledIds = []): array` | 将扁平 `id` / `pid` / `title` 行数据转换为 dropdown 的 `data` 结构 |

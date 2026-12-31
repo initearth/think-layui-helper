@@ -47,6 +47,7 @@
             "php tests/table_test.php",
             "php tests/page_test.php",
             "php tests/dropdown_test.php",
+            "php tests/formats_test.php",
             "php tests/config_test.php"
         ]
     },

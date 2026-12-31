@@ -10,6 +10,7 @@
 | --- | --- |
 | `options(array $options = []): PageOptions` | 返回只读分页选项对象 |
 | `config(array $options = []): array` | 生成 `laypage.render` 配置数组；需要自定义地址时 `jump` 为占位标记，由 `script()` 替换为 JS 函数 |
+| `configJson(array $options = []): string` | 生成可嵌入 HTML 的纯配置 JSON（移除动态 `jump`；需要跳转回调时使用 `script()`） |
 | `script(array $options = []): string` | 生成完整的 `layui.use('laypage', ...)` 调用片段，必要时自动注入 `jump` 跳转函数 |
 | `links(array $options = []): string` | 生成不依赖 JS 的静态分页 HTML，页码链接使用自定义地址模板 |
 | `url(int $page, array $options = []): string` | 按地址模板解析指定页码的 URL |

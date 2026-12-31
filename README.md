@@ -38,9 +38,9 @@ use Initearth\ThinkLayuiHelper\Layui\LayuiTreeTable;
 use Initearth\ThinkLayuiHelper\Tree\TreeSource;
 
 $list = [
-    ['id' => 1, 'pid' => 0, 'title' => '一级栏目一'],
-    ['id' => 2, 'pid' => 0, 'title' => '一级栏目二'],
-    ['id' => 3, 'pid' => 1, 'title' => '二级栏目一'],
+    ['id' => 1, 'pid' => 0, 'title' => '一级栏目一', 'is_last' => false],
+    ['id' => 2, 'pid' => 0, 'title' => '一级栏目二', 'is_last' => true],
+    ['id' => 3, 'pid' => 1, 'title' => '二级栏目一', 'is_last' => true],
 ];
 
 $source = TreeSource::from($list);
@@ -52,7 +52,7 @@ $source = TreeSource::from($list);
 (new LayuiSelect($source))->toSelect(['search' => true, 'placeholder' => '请选择栏目']);
 ```
 
-`is_last: true` 表示无子级的最终栏目，可用于限制只有最终栏目才能写入内容；字段名由 `tree.is_last` 控制。`selectedIds` / `disabledIds` 用于默认选中与默认禁止选中：
+`is_last: true` 表示无子级的最终栏目，可用于限制只有最终栏目才能写入内容；字段名由 `tree.is_last` 控制，`toTree()` / `toTreeTable()` 会按实际输出的子级重新判定并覆盖源数据中的 `is_last`。`selectedIds` / `disabledIds` 用于默认选中与默认禁止选中：
 
 ```php
 (new LayuiTree($source))->toTree(selectedIds: [3], disabledIds: [2]);
@@ -120,6 +120,21 @@ echo LayuiDropdown::script([
 
 支持官方 `dropdown.render` 全部属性、无限层级 `child`、`disabledIds` 与原始 JS 表达式回调。
 
+## 输出形式（按需）
+
+按 Layui 2 各组件官方机制提供三类输出，不给不适用的组件强加空实现：
+
+| 组件 | HTML 结构 | HTML 用的 render / 属性 JSON | JSON 接口数据 |
+| --- | --- | --- | --- |
+| `LayuiTree` | `toHtml()` | `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` | `toTree()` |
+| `LayuiTreeTable` | `toHtml()` | `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` | `toTreeTable()` |
+| `LayuiTable` | `html()`（含 `lay-options` 模板模式） | `render()` / `renderJson()` / `script()` | `response()` / `jsonResponse()` |
+| `LayuiPage` | `links()` | `config()` / `configJson()` / `script()` | 不适用 |
+| `LayuiDropdown` | `html()`（带 `lay-options`） | `config()` / `configJson()` / `script()` | `items()` / `data()` |
+| `LayuiMenu` / `LayuiNav` / `LayuiSelect` | `toMenu()` / `toNav()` / `toSelect()` | 已内嵌 `lay-options` / `lay-search` 属性 JSON | 不适用 |
+
+`*Json()` 输出可安全嵌入 HTML 的纯 JSON（移除 JS 回调）；`*Script()` 输出完整 JS 调用并还原函数表达式。详见 [输出形式与能力矩阵](docs/guide/output-formats.md)。
+
 ## 参数说明
 
 ### Layui 组件入口
@@ -132,14 +147,14 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 
 | 组件类 | 输出方法 | 输出 |
 | --- | --- | --- |
-| `LayuiTree` | `toTree(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui tree 嵌套数据 |
-| `LayuiTreeTable` | `toTreeTable(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui treeTable 深度优先平铺数据 |
+| `LayuiTree` | `toTree(...)` / `toHtml()` / `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` | Layui tree 嵌套数据、HTML 容器与 render 配置 |
+| `LayuiTreeTable` | `toTreeTable(...)` / `toHtml()` / `toRenderConfig()` / `toRenderJson()` / `toRenderScript()` | Layui treeTable 平铺数据、HTML 容器与 render 配置 |
 | `LayuiMenu` | `toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | `ul.layui-menu` HTML；选中/禁用映射为 `layui-menu-item-checked` / `layui-disabled` |
 | `LayuiNav` | `toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | `ul.layui-nav` HTML；选中/禁用映射为 `layui-this` / `layui-disabled` |
 | `LayuiSelect` | `toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui 2 `<select>` HTML；选中/禁用映射为 `<option selected>` / `<option disabled>`，禁用父节点时整组 `<optgroup disabled>` |
-| `LayuiTable` | 静态方法集合 | 表格响应、参数解析、列配置与前端脚本 |
-| `LayuiPage` | `config()` / `script()` / `links()` / `url()` | Layui 2 laypage 分页样式与自定义分页地址 |
-| `LayuiDropdown` | `options()` / `config()` / `script()` / `items()` / `data()` | Layui 2 dropdown 下拉菜单配置与 JS 脚本 |
+| `LayuiTable` | `html()` / `render()` / `renderJson()` / `script()` / `response()` | 表格 HTML 结构、render 配置与 JSON 接口 |
+| `LayuiPage` | `config()` / `configJson()` / `script()` / `links()` / `url()` | Layui 2 laypage 分页样式与自定义分页地址 |
+| `LayuiDropdown` | `html()` / `config()` / `configJson()` / `script()` / `items()` / `data()` | Layui 2 dropdown 触发元素 `lay-options`、配置与菜单数据 |
 
 **共享方法与节点查询（`AbstractTreeComponent` / `TreeSource`）**
 
@@ -238,7 +253,9 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 | `sort()` | `array $allowed = [], array $options = [], ?array $query = null` | 解析 `field` / `order`，`$allowed` 为字段白名单 |
 | `where()` | `array $except = [], array $options = [], ?array $query = null` | 排除分页、排序与 `$except` 后的搜索参数 |
 | `column()` / `columns()` / `rows()` | 列定义、`$defaults = []` | 构建单列、单行 `cols` 与多行表头 |
+| `html()` | `array $options = []` | 生成 `<table>` 容器、`lay-options` 模板渲染结构与 `text/html` 模板 |
 | `render()` | `array $options = []` | 生成 `table.render` 配置数组，自动同步 `response` / `request` |
+| `renderJson()` | `array $options = []` | 返回可安全嵌入 HTML 的 `table.render` 配置 JSON |
 | `script()` | `array $options = []` | 生成 `table.render` JS 调用片段，必要时自动注入 `parseData` |
 | `parseDataJs()` | `array $options = []` | 返回响应归一化 JS 函数表达式，默认结构返回 `''` |
 
@@ -250,6 +267,7 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 | --- | --- | --- |
 | `options()` | `array $options = []` | 返回只读 `PageOptions` |
 | `config()` | `array $options = []` | 生成 `laypage.render` 配置数组 |
+| `configJson()` | `array $options = []` | 返回可嵌入 HTML 的纯配置 JSON（动态跳转用 `script()`） |
 | `script()` | `array $options = []` | 生成完整 `layui.use('laypage', ...)` 脚本，自定义地址时自动注入 `jump` |
 | `links()` | `array $options = []` | 生成不依赖 JS 的静态分页 HTML，页码为真实 `<a href>` |
 | `url()` | `int $page, array $options = []` | 按地址模板解析指定页码 URL |
@@ -273,6 +291,8 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 | --- | --- | --- |
 | `options()` | `array $options = []` | 返回只读 `DropdownOptions` |
 | `config()` | `array $options = []` | 生成 `dropdown.render` 配置数组；JS 表达式为占位字符串 |
+| `configJson()` | `array $options = []` | 返回可嵌入 HTML 的纯配置 JSON（不含 JS 表达式） |
+| `html()` | `array $options = [], array $htmlOptions = []` | 生成带 `lay-options` 属性 JSON 的触发元素 HTML |
 | `script()` | `array $options = []` | 生成完整 `dropdown.render` 脚本，还原 JS 函数与 DOM 表达式 |
 | `items()` | `array $items = [], array $disabledIds = []` | 规范化官方 `data` 菜单项（支持无限层级 `child`） |
 | `data()` | `iterable $rows = [], array $options = [], array $disabledIds = []` | 将扁平 `id` / `pid` 行数据转换为 dropdown 的 `data` |
@@ -298,13 +318,14 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 - **不可变数据源与全链路迭代**：只读配置对象，无全局单例；一次线性建索引、预缓存根列表，树构建与 HTML 渲染全部使用显式栈迭代（无递归深度限制），循环引用安全；默认树数据缓存按输出选项键控，配置变化后自动刷新。
 - **最终栏目标识与节点状态**：`toTree()` / `toTreeTable()` 输出 `is_last`、`checked`、`disabled`，`selectedIds` / `disabledIds` 统一驱动五个输出方法。
 - **Layui 2 组件适配**：`tree` / `treeTable` / `menu` / `nav` / `form select`（搜索、分组、可创建选项）、`laypage`（自定义分页地址、JS 脚本与静态链接）与 `dropdown`（无限层级菜单、模板与回调）。
+- **按需三类输出**：依据官方渲染机制提供 HTML 结构、HTML 用 render / 属性 JSON 与 JSON 接口数据；`Support\Html` 统一转义内联脚本 JSON、属性值与 JS 表达式中的闭合标签。
 - **表格服务端封装**：响应、分页/排序/搜索参数解析、列配置与 `table.render` 脚本生成。
 - **响应协议同步**：响应字段支持 `rows.item` 等点路径，前端自动获得 `response` / `request` / `parseData`。
 - **严格校验**：`Support\Values` 拒绝隐式类型转换；未知配置键、非法路径与非法参数立即抛错，HTML 输出始终转义。
 
 ## 文档
 
-- [快速开始](docs/guide/getting-started.md) · [配置](docs/guide/configuration.md) · [项目结构](docs/guide/structure.md)
+- [快速开始](docs/guide/getting-started.md) · [配置](docs/guide/configuration.md) · [输出形式](docs/guide/output-formats.md) · [项目结构](docs/guide/structure.md)
 - [树形组件](docs/guide/tree.md) · [选择框](docs/guide/select.md) · [表格组件](docs/guide/table.md) · [分页组件](docs/guide/page.md) · [下拉菜单](docs/guide/dropdown.md)
 - [Layui 树形组件 API](docs/api/tree.md) · [LayuiTable API](docs/api/table.md) · [LayuiPage API](docs/api/page.md) · [LayuiDropdown API](docs/api/dropdown.md)
 
@@ -333,8 +354,8 @@ src/
   Page/                    # PageOptions / PageUrl / PageRenderer
   Dropdown/                # DropdownOptions / DropdownItems / DropdownRenderer
   Support/                 # Arr 点路径、Html 转义、Values 严格值校验
-  Tree/                    # TreeSource、AbstractTreeComponent、索引、输出选项与渲染器
-  Table/                   # 响应、请求解析、列配置与脚本渲染
+  Tree/                    # TreeSource、索引、输出选项、HTML 与 render 渲染器
+  Table/                   # 响应、请求解析、列配置、HTML 与脚本渲染
 tests/                     # 自测脚本
 docs/                      # VitePress 文档站
 ```

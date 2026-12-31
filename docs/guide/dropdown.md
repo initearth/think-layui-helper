@@ -1,6 +1,6 @@
 # 下拉菜单组件（dropdown）
 
-`Initearth\ThinkLayuiHelper\Layui\LayuiDropdown` 封装 [Layui 2 下拉菜单](https://layui.dev/docs/2/dropdown/)，用于生成 `dropdown.render` 配置数组或完整 JS 脚本，支持无限层级菜单、分组/父级菜单、分割线、跳转链接、禁用项、自定义模板与事件回调。全部方法为静态方法，默认选项来自 `config/layui_helper.php` 的 `layui_dropdown` 配置段，调用时 `$options` 优先。
+`Initearth\ThinkLayuiHelper\Layui\LayuiDropdown` 封装 [Layui 2 下拉菜单](https://layui.dev/docs/2/dropdown/)，用于生成 `dropdown.render` 配置数组、完整 JS 脚本或带官方 `lay-options` 属性 JSON 的触发元素 HTML，支持无限层级菜单、分组/父级菜单、分割线、跳转链接、禁用项、自定义模板与事件回调。全部方法为静态方法，默认选项来自 `config/layui_helper.php` 的 `layui_dropdown` 配置段，调用时 `$options` 优先。纯配置 JSON 见 `configJson()`，三类输出对比见 [输出形式与能力矩阵](/guide/output-formats)。
 
 ## 渲染下拉菜单
 

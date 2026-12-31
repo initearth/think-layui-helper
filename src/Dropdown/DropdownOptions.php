@@ -6,6 +6,7 @@ namespace Initearth\ThinkLayuiHelper\Dropdown;
 
 use Initearth\ThinkLayuiHelper\Config\ComponentConfig;
 use Initearth\ThinkLayuiHelper\Support\Arr;
+use Initearth\ThinkLayuiHelper\Support\Html;
 use Initearth\ThinkLayuiHelper\Support\Values;
 use InvalidArgumentException;
 
@@ -211,8 +212,6 @@ final readonly class DropdownOptions
 
     public static function assertJsExpression(string $expression, string $label): void
     {
-        if (preg_match('/^(function\b|\([^)]*\)\s*=>|[A-Za-z_$][A-Za-z0-9_$]*\s*=>)/', $expression) !== 1) {
-            throw new InvalidArgumentException("{$label} must be a JavaScript function expression.");
-        }
+        Html::assertJsExpression($expression, $label);
     }
 }

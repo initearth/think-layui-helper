@@ -24,6 +24,7 @@ export default defineConfig({
           { text: '表格组件', link: '/guide/table' },
           { text: '分页组件', link: '/guide/page' },
           { text: '下拉菜单', link: '/guide/dropdown' },
+          { text: '输出形式', link: '/guide/output-formats' },
           { text: '项目结构', link: '/guide/structure' },
         ],
       },

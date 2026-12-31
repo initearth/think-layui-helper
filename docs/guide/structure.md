@@ -36,6 +36,10 @@ src/
     NavRenderer.php          # toNav 渲染器
     SelectOptions.php        # 只读 form select 渲染选项
     SelectRenderer.php       # toSelect 渲染器
+    TreeRenderOptions.php    # 只读 tree.render 组件选项
+    TreeRenderer.php         # tree HTML 容器、render 配置与脚本
+    TreeTableRenderOptions.php # 只读 treeTable.render 选项
+    TreeTableRenderer.php    # treeTable HTML 容器、render 配置与脚本
   Page/
     PageOptions.php          # 只读 laypage 选项
     PageUrl.php              # 分页地址模板解析与 JS 表达式
@@ -49,6 +53,7 @@ src/
     JsonResponseFactory.php  # 基于 think-response 的统一 JsonResponse
     QueryParser.php          # page / sort / where 请求参数解析
     ColumnBuilder.php        # column / columns / rows / cols
+    HtmlBuilder.php          # table HTML 结构与 lay-options 模板渲染
     Renderer.php             # render / script
 tests/
   bootstrap.php              # Composer 自动加载与 ThinkPHP 配置容器
@@ -58,6 +63,7 @@ tests/
   table_test.php
   page_test.php
   dropdown_test.php
+  formats_test.php
   config_test.php
 docs/                        # VitePress 文档站
 ```
@@ -67,6 +73,7 @@ docs/                        # VitePress 文档站
 - **组件入口独立**：`src/Layui/` 中每个文件只对应一个 Layui 组件，入口类只暴露该组件的输出方法；`LayuiTable` / `LayuiPage` / `LayuiDropdown` 为静态工具门面，无需实例化。每个组件在 `config/layui_helper.php` 中有同名独立配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select` / `layui_table` / `layui_page` / `layui_dropdown`），由 `ComponentConfig` 读取并支持方法 `$options` 覆盖。
 - **共享数据源**：`TreeSource` 一次构建 `TreeIndex` 与 `TreeBuilder`，并提供节点查询；`AbstractTreeComponent` 统一构造、不可变更新与查询转发，多个组件可通过 `TreeSource::from($rows)` 共享索引。
 - **统一输出签名**：五个树形输出方法统一接收 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`；选项由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 解析与校验。
+- **按需输出三种形式**：依据各组件官方渲染机制，分别提供 HTML 结构、HTML 用 render / 属性 JSON（`lay-options`、`lay-search`、配置 JSON 与脚本）与 JSON 接口数据；`Support\Html` 统一处理 HTML 转义、内联脚本 JSON 与 JS 表达式占位符，详见 [输出形式与组件能力矩阵](/guide/output-formats)。
 - **全链路迭代遍历**：`TreeIndex` 一次扫描建立主键、父级与根节点索引；`TreeBuilder` 与 menu / nav / select 渲染器均使用显式栈迭代，无 PHP 递归深度限制，并保留路径级循环引用防护；默认树数据缓存按输出选项键控，配置变化后自动刷新。
 - **不可变状态**：`TreeConfig` / `TableConfig` / 输出选项对象 / `TreeSource` / `Node` 均为只读类，无单例全局状态。
 - **严格输入**：`Support\Values` 统一提供严格值校验，拒绝隐式类型转换（如 `'false'` 被当作 `true`）；字段缺失、重复主键、非法类型、未知配置键、输出键冲突或非法点路径均抛出 `InvalidArgumentException`，不静默降级。
@@ -89,6 +96,7 @@ php tests/select_test.php
 php tests/table_test.php
 php tests/page_test.php
 php tests/dropdown_test.php
+php tests/formats_test.php
 php tests/config_test.php
 ```
 

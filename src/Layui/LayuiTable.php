@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Layui;
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
+use Initearth\ThinkLayuiHelper\Support\Html;
 use Initearth\ThinkLayuiHelper\Table\ColumnBuilder;
+use Initearth\ThinkLayuiHelper\Table\HtmlBuilder;
 use Initearth\ThinkLayuiHelper\Table\JsonResponseFactory;
 use Initearth\ThinkLayuiHelper\Table\QueryParser;
 use Initearth\ThinkLayuiHelper\Table\Renderer;
@@ -95,10 +97,22 @@ final class LayuiTable
         return ColumnBuilder::rows($rows, $defaults);
     }
 
+    /** 生成 table 的 HTML 结构（方法配置容器或 lay-options 模板配置渲染，并可附带 text/html 模板） */
+    public static function html(array $options = []): string
+    {
+        return HtmlBuilder::html($options);
+    }
+
     /** 生成 table.render 配置数组 */
     public static function render(array $options = []): array
     {
         return Renderer::render($options);
+    }
+
+    /** 生成可安全嵌入 HTML 的 table.render 配置 JSON */
+    public static function renderJson(array $options = []): string
+    {
+        return Html::json(self::render($options));
     }
 
     /** @throws JsonException */

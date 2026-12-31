@@ -25,12 +25,12 @@ ThinkPHP 8 项目在 Composer 脚本中通常会自动执行后两条命令；�
 
 ```php
 $list = [
-    ['id' => 1, 'pid' => 0, 'title' => '一级栏目一'],
-    ['id' => 2, 'pid' => 0, 'title' => '一级栏目二'],
-    ['id' => 3, 'pid' => 1, 'title' => '二级栏目一'],
-    ['id' => 4, 'pid' => 1, 'title' => '二级栏目二'],
-    ['id' => 5, 'pid' => 2, 'title' => '二级栏目三'],
-    ['id' => 6, 'pid' => 3, 'title' => '三级栏目一'],
+    ['id' => 1, 'pid' => 0, 'title' => '一级栏目一', 'is_last' => false],
+    ['id' => 2, 'pid' => 0, 'title' => '一级栏目二', 'is_last' => false],
+    ['id' => 3, 'pid' => 1, 'title' => '二级栏目一', 'is_last' => false],
+    ['id' => 4, 'pid' => 1, 'title' => '二级栏目二', 'is_last' => true],
+    ['id' => 5, 'pid' => 2, 'title' => '二级栏目三', 'is_last' => true],
+    ['id' => 6, 'pid' => 3, 'title' => '三级栏目一', 'is_last' => true],
 ];
 ```
 
@@ -63,7 +63,7 @@ echo (new LayuiSelect($source))->toSelect(['search' => true], selectedIds: [4, 5
 $data = (new LayuiTree($source))->toTree(['rootPid' => 0], selectedIds: [3]);
 ```
 
-`is_last: true` 表示无子级的最终栏目，业务层可据此限制仅最终栏目写入内容；字段名由 `tree.is_last` 控制。
+`is_last: true` 表示无子级的最终栏目，业务层可据此限制仅最终栏目写入内容；字段名由 `tree.is_last` 控制，`toTree()` / `toTreeTable()` 会按实际输出的子级重新判定并覆盖源数据中的 `is_last`。
 
 `TreeSource` 与各组件均不可变：`withRows()` / `withConfig()` 返回新实例，不会修改已有实例。
 

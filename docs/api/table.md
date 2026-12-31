@@ -32,7 +32,9 @@
 | `column(string $field, string $title = '', array $options = []): array` | 生成单个列配置，未传标题时默认使用字段名 |
 | `columns(array $columns, array $defaults = []): array` | 生成单行 `cols`：支持单列关联数组、字符串简写与列数组 |
 | `rows(array $rows, array $defaults = []): array` | 生成多行表头 `cols` |
+| `html(array $options = []): string` | 生成 `<table>` HTML 结构：仅容器（方法配置渲染）或带 `lay-options` 的 `<table>` / `<th>` 模板配置渲染，并可附加 `templates` 指定的 `<script type="text/html">` |
 | `render(array $options = []): array` | 生成 `table.render` 配置数组，默认包含 `page` / `limit` / `limits` / `cellMinWidth`，并规范化 `cols`、同步 `response` / `request` |
+| `renderJson(array $options = []): string` | 生成可安全嵌入 HTML 的 `table.render` 配置 JSON |
 | `script(array $options = []): string` | 生成 `table.render` 的 JS 调用片段；自动同步 `response` / `request` 并在需要时生成 `parseData` 函数，其余配置需可 JSON 序列化 |
 | `parseDataJs(array $options = []): string` | 生成将当前响应结构归一化为 Layui 标准格式的 `parseData` JS 表达式；使用默认结构时返回 `''` |
 

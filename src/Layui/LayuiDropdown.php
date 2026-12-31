@@ -30,6 +30,18 @@ final class LayuiDropdown
         return DropdownRenderer::script(self::options($options));
     }
 
+    /** 输出可直接嵌入 HTML 的 dropdown.render 配置 JSON（不含 JS 表达式） */
+    public static function configJson(array $options = []): string
+    {
+        return DropdownRenderer::json(self::options($options));
+    }
+
+    /** 输出带 lay-options 属性 JSON 的触发元素 HTML（可配合 script() 绑定 elem） */
+    public static function html(array $options = [], array $htmlOptions = []): string
+    {
+        return DropdownRenderer::html(self::options($options), $htmlOptions);
+    }
+
     /** 规范化下拉菜单 data 项（支持无限层级 child 与 disabledIds） */
     public static function items(array $items = [], array $disabledIds = []): array
     {

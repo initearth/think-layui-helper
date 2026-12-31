@@ -1,6 +1,6 @@
 # 分页组件（laypage）
 
-`Initearth\ThinkLayuiHelper\Layui\LayuiPage` 封装 [Layui 2 分页组件](https://layui.dev/docs/2/laypage/)，支持输出 `laypage.render` 配置/脚本或静态分页 HTML，并可自定义分页地址网址。全部方法为静态方法，默认选项来自 `config/layui_helper.php` 的 `layui_page` 配置段，调用时 `$options` 优先。
+`Initearth\ThinkLayuiHelper\Layui\LayuiPage` 封装 [Layui 2 分页组件](https://layui.dev/docs/2/laypage/)，支持输出 `laypage.render` 配置/脚本、可嵌入 HTML 的纯配置 JSON（`configJson()`）或静态分页 HTML，并可自定义分页地址网址。全部方法为静态方法，默认选项来自 `config/layui_helper.php` 的 `layui_page` 配置段，调用时 `$options` 优先。三类输出对比见 [输出形式与能力矩阵](/guide/output-formats)。
 
 ## 渲染分页脚本
 

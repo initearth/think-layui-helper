@@ -1,6 +1,6 @@
 # 表格组件
 
-`LayuiTable` 封装 [Layui 2 table](https://layui.dev/docs/2/table/) 的服务端响应、请求参数解析、列配置与 `table.render` 脚本生成，并可通过 `initearth/think-response` 返回统一 `JsonResponse`。
+`LayuiTable` 封装 [Layui 2 table](https://layui.dev/docs/2/table/) 的服务端响应、请求参数解析、列配置与 `table.render` 脚本生成，并可通过 `initearth/think-response` 返回统一 `JsonResponse`。HTML 结构可用 `html()` 生成（含官方 `lay-options` 模板配置渲染与 `text/html` 模板），HTML 用配置 JSON 可用 `renderJson()` 输出，详见 [输出形式与能力矩阵](/guide/output-formats)。
 
 ## 服务端响应
 
