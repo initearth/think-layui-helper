@@ -103,7 +103,7 @@ return [
 
 ```php
 use Initearth\ThinkLayuiHelper\Config\TreeConfig;
-use Initearth\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTree;
 
 $config = new TreeConfig(id: 'cid', pid: 'parent_id', title: 'name');
 $tree   = new LayuiTree($list, $config);
@@ -115,6 +115,8 @@ $other  = $tree->withConfig($config->with(['children' => 'items']));
 表格方法通过 `$options` 局部覆盖：
 
 ```php
+use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
+
 LayuiTable::response($rows, count: 100, options: ['statusName' => 'status', 'statusCode' => 200]);
 LayuiTable::page(options: ['pageName' => 'p', 'limitName' => 'size']);
 ```

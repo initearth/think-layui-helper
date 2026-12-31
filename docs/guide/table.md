@@ -5,7 +5,7 @@
 ## 服务端响应
 
 ```php
-use Initearth\ThinkLayuiHelper\LayuiTable;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
 
 $paginator = \app\model\Article::order('id', 'desc')->paginate(10);
 

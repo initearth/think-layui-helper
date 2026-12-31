@@ -10,7 +10,7 @@ require __DIR__ . '/bootstrap.php';
 require __DIR__ . '/TestCase.php';
 
 use Initearth\ThinkLayuiHelper\Config\TreeConfig;
-use Initearth\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiSelect;
 use Initearth\ThinkLayuiHelper\Tree\SelectOptions;
 
 // 普通选择框（参考 Layui 2 form/select 示例）
@@ -19,7 +19,7 @@ $flat = [
     ['id' => 2, 'pid' => 0, 'title' => 'aaa'],
     ['id' => 3, 'pid' => 0, 'title' => 'BBB'],
 ];
-$plain = (new LayuiTree($flat))->toSelect([
+$plain = (new LayuiSelect($flat))->toSelect([
     'name'        => 'modules',
     'id'          => 'demo-select',
     'filter'      => 'demo-filter',
@@ -35,23 +35,23 @@ TestCase::notContains('no search by default', $plain, 'lay-search');
 TestCase::notContains('no creatable by default', $plain, 'lay-creatable');
 
 // 搜索与大小写敏感（lay-search="" / lay-search="{caseSensitive:true}"）
-$search = (new LayuiTree($flat))->toSelect(['search' => true]);
+$search = (new LayuiSelect($flat))->toSelect(['search' => true]);
 TestCase::contains('lay-search empty', $search, 'lay-search=""');
 
-$caseSensitive = (new LayuiTree($flat))->toSelect([
+$caseSensitive = (new LayuiSelect($flat))->toSelect([
     'search' => ['caseSensitive' => true],
     'placeholder' => '请选择或搜索（设置区分大小写）',
 ]);
 TestCase::contains('lay-search json attr', $caseSensitive, 'lay-search="{&quot;caseSensitive&quot;:true}"');
 
-$fuzzy = (new LayuiTree($flat))->toSelect(['search' => ['caseSensitive' => false, 'fuzzy' => true]]);
+$fuzzy = (new LayuiSelect($flat))->toSelect(['search' => ['caseSensitive' => false, 'fuzzy' => true]]);
 TestCase::contains('lay-search fuzzy', $fuzzy, '&quot;fuzzy&quot;:true');
 
-$creatable = (new LayuiTree($flat))->toSelect(['search' => true, 'creatable' => true]);
+$creatable = (new LayuiSelect($flat))->toSelect(['search' => true, 'creatable' => true]);
 TestCase::contains('lay-creatable', $creatable, 'lay-creatable=""');
 
 // 表单公共属性与独立选择框
-$formAttrs = (new LayuiTree($flat))->toSelect([
+$formAttrs = (new LayuiSelect($flat))->toSelect([
     'class' => 'demo',
     'verify' => 'required',
     'reqtext' => '请选择模块',
@@ -63,7 +63,7 @@ TestCase::contains('lay-verify', $formAttrs, 'class="demo" lay-verify="required"
 TestCase::contains('lay-append-to', $formAttrs, 'lay-append-to="body" lay-append-position="fixed" disabled>');
 
 // 分组选择框（optgroup）
-$grouped = new LayuiTree([
+$grouped = new LayuiSelect([
     ['id' => 1, 'pid' => 0, 'title' => '分组a'],
     ['id' => 2, 'pid' => 0, 'title' => '分组b'],
     ['id' => 'a1', 'pid' => 1, 'title' => 'a1'],
@@ -86,7 +86,7 @@ TestCase::contains('group selectable parent', $selectable, '<option value="1">�
 TestCase::contains('group selectable nested parent', $selectable, '<option value="a1">a1</option>');
 
 // 自定义字段与 valueField
-$custom = (new LayuiTree([
+$custom = (new LayuiSelect([
     ['cid' => 1, 'parent_id' => 0, 'label' => '分类', 'code' => 'cat'],
     ['cid' => 2, 'parent_id' => 1, 'label' => '文章', 'code' => 'article'],
 ], new TreeConfig(id: 'cid', pid: 'parent_id', title: 'label')))->toSelect(['valueField' => 'code']);
@@ -94,7 +94,7 @@ TestCase::contains('custom valueField', $custom, '<option value="article">文章
 TestCase::same('custom optgroup count', substr_count($custom, '<optgroup'), 1);
 
 // 节点级 selected / disabled 标记
-$flags = (new LayuiTree([
+$flags = (new LayuiSelect([
     ['id' => 1, 'pid' => 0, 'title' => 'A', 'selected' => true],
     ['id' => 2, 'pid' => 0, 'title' => 'B', 'disabled' => true],
 ]))->toSelect();
@@ -102,7 +102,7 @@ TestCase::contains('node selected flag', $flags, '<option value="1" selected>A</
 TestCase::contains('node disabled flag', $flags, '<option value="2" disabled>B</option>');
 
 // XSS 转义
-$xss = (new LayuiTree([
+$xss = (new LayuiSelect([
     ['id' => 1, 'pid' => 0, 'title' => '<script>alert(1)</script>'],
 ]))->toSelect([
     'name' => 'x" onmouseover="alert(1)',
@@ -115,7 +115,7 @@ TestCase::notContains('escapes attribute injection', $xss, 'onmouseover="alert(1
 TestCase::contains('escaped option text', $xss, '&lt;script&gt;alert(1)&lt;/script&gt;');
 
 // 禁用父分组时整组禁用
-$disabledGroup = (new LayuiTree([
+$disabledGroup = (new LayuiSelect([
     ['id' => 1, 'pid' => 0, 'title' => '分组a'],
     ['id' => 'a1', 'pid' => 1, 'title' => 'a1'],
 ]))->toSelect(disabledIds: [1]);

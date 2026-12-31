@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkLayuiHelper;
+namespace Initearth\ThinkLayuiHelper\Layui;
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
 use Initearth\ThinkLayuiHelper\Table\ColumnBuilder;
@@ -14,7 +14,7 @@ use Initearth\ThinkResponse\http\JsonResponse;
 use JsonException;
 
 /**
- * Layui table 工具门面（全部方法为静态方法，配置读取发生在每次调用时）
+ * Layui table 组件工具门面（全部方法为静态方法，配置读取发生在每次调用时）
  */
 final class LayuiTable
 {

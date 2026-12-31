@@ -36,36 +36,43 @@ $list = [
 
 ## 树形输出
 
+`src/Layui/` 为每种 Layui 组件提供独立入口类，可共享同一个 `TreeSource`：
+
 ```php
-use Initearth\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiMenu;
+use Initearth\ThinkLayuiHelper\Layui\LayuiNav;
+use Initearth\ThinkLayuiHelper\Layui\LayuiSelect;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTreeTable;
+use Initearth\ThinkLayuiHelper\Tree\TreeSource;
 
-$tree = new LayuiTree($list);
+$source = TreeSource::from($list);
 
-$treeData   = $tree->toTree();                                       // tree.render 的 data
-$tableData  = $tree->toTreeTable();                                  // treeTable.render 的 data
-$menuHtml   = $tree->toMenu();                                       // <ul class="layui-menu">…
-$navHtml    = $tree->toNav(['tree' => true]);                        // 垂直导航 HTML
-$selectHtml = $tree->toSelect(['search' => true, 'placeholder' => '请选择栏目']);
+$treeData   = (new LayuiTree($source))->toTree();                                  // tree.render 的 data
+$tableData  = (new LayuiTreeTable($source))->toTreeTable();                        // treeTable.render 的 data
+$menuHtml   = (new LayuiMenu($source))->toMenu();                                  // <ul class="layui-menu">…
+$navHtml    = (new LayuiNav($source))->toNav(['tree' => true]);                    // 垂直导航 HTML
+$selectHtml = (new LayuiSelect($source))->toSelect(['search' => true, 'placeholder' => '请选择栏目']);
 ```
 
-五个输出方法采用统一签名 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，可指定输出选项、默认选中与默认禁止选中的节点 id：
+也可以直接传入原始数据或字段配置：`new LayuiTree($list)`、`LayuiTreeTable::of($list, $config)`。五个输出方法采用统一签名 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，可指定输出选项、默认选中与默认禁止选中的节点 id：
 
 ```php
-echo $tree->toMenu(selectedIds: [3], disabledIds: [2, 4]);
-echo $tree->toSelect(['search' => true], selectedIds: [4, 5], disabledIds: [6]);
-$data = $tree->toTree(['rootPid' => 0], selectedIds: [3]);
+echo (new LayuiMenu($source))->toMenu(selectedIds: [3], disabledIds: [2, 4]);
+echo (new LayuiSelect($source))->toSelect(['search' => true], selectedIds: [4, 5], disabledIds: [6]);
+$data = (new LayuiTree($source))->toTree(['rootPid' => 0], selectedIds: [3]);
 ```
 
 `is_last: true` 表示无子级的最终栏目，业务层可据此限制仅最终栏目写入内容；字段名由 `tree.is_last` 控制。
 
-`LayuiTree` 是不可变对象：构造时建立索引，`withRows()` / `withConfig()` 返回新实例，不会修改已有实例。
+`TreeSource` 与各组件均不可变：`withRows()` / `withConfig()` 返回新实例，不会修改已有实例。
 
 ### 在控制器中返回树数据
 
 ```php
 namespace app\controller;
 
-use Initearth\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTree;
 
 class Menu
 {
@@ -81,7 +88,7 @@ class Menu
 ## 表格响应
 
 ```php
-use Initearth\ThinkLayuiHelper\LayuiTable;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
 
 $paginator = \app\model\Article::order('id', 'desc')->paginate(10);
 
@@ -99,6 +106,6 @@ return LayuiTable::jsonResponse($paginator);
 ## 下一步
 
 - [配置](/guide/configuration)：字段映射、点路径响应与运行时覆盖
-- [树形组件](/guide/tree)：统一输出选项、`is_last`、`checked` / `disabled`、menu 与 nav
+- [树形组件](/guide/tree)：各组件输出选项、`is_last`、`checked` / `disabled`、menu 与 nav
 - [选择框](/guide/select)：搜索、分组、可创建选项
 - [表格组件](/guide/table)：响应、参数解析、列配置与 `parseData`

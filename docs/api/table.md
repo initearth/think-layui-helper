@@ -1,6 +1,6 @@
 # LayuiTable API
 
-命名空间：`Initearth\ThinkLayuiHelper\LayuiTable`
+命名空间：`Initearth\ThinkLayuiHelper\Layui\LayuiTable`
 
 全部方法为静态方法，每次调用时从应用配置 `layui_helper.table` 读取 `TableConfig`，并通过 `$options` 局部覆盖。
 

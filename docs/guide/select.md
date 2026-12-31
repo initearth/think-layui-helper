@@ -1,6 +1,6 @@
 # 选择框（form select）
 
-`LayuiTree::toSelect()` 将树形/扁平数据转换为 [Layui 2 选择框](https://layui.dev/docs/2/form/select.html) 所需的原生 `<select>` HTML，支持搜索、`<optgroup>` 分组、可创建新选项与独立选择框等特性，并与其他输出方法共享统一签名：
+`LayuiSelect::toSelect()` 将树形/扁平数据转换为 [Layui 2 选择框](https://layui.dev/docs/2/form/select.html) 所需的原生 `<select>` HTML，支持搜索、`<optgroup>` 分组、可创建新选项与独立选择框等特性，并与其他输出方法共享统一签名：
 
 ```php
 toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
@@ -11,7 +11,7 @@ toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []):
 ## 普通选择框
 
 ```php
-use Initearth\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiSelect;
 
 $list = [
     ['id' => 1, 'pid' => 0, 'title' => '选项 A'],
@@ -19,7 +19,7 @@ $list = [
     ['id' => 3, 'pid' => 0, 'title' => '选项 C', 'disabled' => true],
 ];
 
-echo (new LayuiTree($list))->toSelect([
+echo (new LayuiSelect($list))->toSelect([
     'name'        => 'modules',
     'placeholder' => '请选择',
     'selected'    => 2,
@@ -42,7 +42,7 @@ echo (new LayuiTree($list))->toSelect([
 也可通过 `selectedIds` / `disabledIds` 按节点 id 设置默认选中与默认禁止选中（与源字段取并集）：
 
 ```php
-echo (new LayuiTree($list))->toSelect(
+echo (new LayuiSelect($list))->toSelect(
     ['placeholder' => '请选择'],
     selectedIds: [2],  // 输出 selected
     disabledIds: [3],  // 输出 disabled
@@ -55,19 +55,19 @@ echo (new LayuiTree($list))->toSelect(
 
 ```php
 // 默认不区分大小写
-echo (new LayuiTree($list))->toSelect([
+echo (new LayuiSelect($list))->toSelect([
     'placeholder' => '请选择或搜索（默认不区分大小写）',
     'search'      => true,
 ]);
 
 // 区分大小写：lay-search="{&quot;caseSensitive&quot;:true}"
-echo (new LayuiTree($list))->toSelect([
+echo (new LayuiSelect($list))->toSelect([
     'placeholder' => '请选择或搜索（设置区分大小写）',
     'search'      => ['caseSensitive' => true],
 ]);
 
 // 开启模糊匹配：忽略匹配字符在字符串中的位置
-echo (new LayuiTree($list))->toSelect([
+echo (new LayuiSelect($list))->toSelect([
     'search' => ['caseSensitive' => false, 'fuzzy' => true],
 ]);
 ```
@@ -87,7 +87,7 @@ $groups = [
     ['id' => 'b1', 'pid' => 'b', 'title' => 'b1'],
 ];
 
-echo (new LayuiTree($groups))->toSelect([
+echo (new LayuiSelect($groups))->toSelect([
     'placeholder' => '请搜索',
     'search'      => true,
 ]);
@@ -113,7 +113,7 @@ echo (new LayuiTree($groups))->toSelect([
 `lay-creatable` 需配合 `lay-search` 使用（未开启搜索会抛出 `InvalidArgumentException`）：
 
 ```php
-echo (new LayuiTree($list))->toSelect([
+echo (new LayuiSelect($list))->toSelect([
     'placeholder' => '可创建新的 option',
     'search'      => true,
     'creatable'   => true,
@@ -123,7 +123,7 @@ echo (new LayuiTree($list))->toSelect([
 ## 独立选择框（table / layer 中使用）
 
 ```php
-echo (new LayuiTree($list))->toSelect([
+echo (new LayuiSelect($list))->toSelect([
     'placeholder'    => '请选择',
     'appendTo'       => 'body',
     'appendPosition' => 'fixed',
@@ -137,7 +137,7 @@ echo (new LayuiTree($list))->toSelect([
 通过 `filter` 设置 `lay-filter` 后即可使用 Layui 的 `form.on('select(filter)')` 事件；验证规则通过 `verify` / `reqtext` 设置。
 
 ```php
-echo (new LayuiTree($list))->toSelect([
+echo (new LayuiSelect($list))->toSelect([
     'name'    => 'category_id',
     'filter'  => 'category-select',
     'verify'  => 'required',

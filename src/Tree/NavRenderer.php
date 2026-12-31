@@ -40,8 +40,6 @@ final class NavRenderer extends HtmlRenderer
             $id       = $node[$idField] ?? '';
             $title    = (string) ($node[$titleField] ?? '');
             $children = $node[$childrenKey] ?? [];
-            $classes  = ['layui-nav-item'];
-
             $classes  = $this->classes($id, $node, $options, $children !== [], 'layui-nav-item');
             $disabled = !empty($node['disabled']);
 

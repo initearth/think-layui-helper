@@ -25,10 +25,17 @@ php think vendor:publish
 
 ## 快速开始
 
-### 树形数据
+### 树形组件
+
+每个 Layui 组件对应 `Initearth\ThinkLayuiHelper\Layui` 命名空间下的独立类，可共享同一个 `TreeSource`：
 
 ```php
-use Initearth\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiMenu;
+use Initearth\ThinkLayuiHelper\Layui\LayuiNav;
+use Initearth\ThinkLayuiHelper\Layui\LayuiSelect;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTreeTable;
+use Initearth\ThinkLayuiHelper\Tree\TreeSource;
 
 $list = [
     ['id' => 1, 'pid' => 0, 'title' => '一级栏目一'],
@@ -36,28 +43,28 @@ $list = [
     ['id' => 3, 'pid' => 1, 'title' => '二级栏目一'],
 ];
 
-$tree = new LayuiTree($list);
+$source = TreeSource::from($list);
 
-$tree->toTree();                                       // tree.render 的 data（含 is_last / checked / disabled）
-$tree->toTreeTable();                                  // treeTable.render 的 data（含 is_last / checked / disabled）
-$tree->toMenu();                                       // ul.layui-menu
-$tree->toNav(['tree' => true]);                        // 垂直导航
-$tree->toSelect(['search' => true, 'placeholder' => '请选择栏目']);
+(new LayuiTree($source))->toTree();                                     // tree.render 的 data（含 is_last / checked / disabled）
+(new LayuiTreeTable($source))->toTreeTable();                          // treeTable.render 的 data
+(new LayuiMenu($source))->toMenu();                                    // ul.layui-menu
+(new LayuiNav($source))->toNav(['tree' => true]);                      // 垂直导航
+(new LayuiSelect($source))->toSelect(['search' => true, 'placeholder' => '请选择栏目']);
 ```
 
 `is_last: true` 表示无子级的最终栏目，可用于限制只有最终栏目才能写入内容；字段名由 `tree.is_last` 控制。`selectedIds` / `disabledIds` 用于默认选中与默认禁止选中：
 
 ```php
-$tree->toTree(selectedIds: [3], disabledIds: [2]);
-$tree->toTree(['rootPid' => 0], selectedIds: [3], disabledIds: [2]);
-$tree->toMenu(selectedIds: [3], disabledIds: [2, 4]);
-$tree->toSelect(['search' => true], selectedIds: [3], disabledIds: [2]);
+(new LayuiTree($source))->toTree(selectedIds: [3], disabledIds: [2]);
+(new LayuiTreeTable($source))->toTreeTable(['rootPid' => 0], selectedIds: [3], disabledIds: [2]);
+(new LayuiMenu($source))->toMenu(selectedIds: [3], disabledIds: [2, 4]);
+(new LayuiSelect($source))->toSelect(['search' => true], selectedIds: [3], disabledIds: [2]);
 ```
 
 ### 表格响应
 
 ```php
-use Initearth\ThinkLayuiHelper\LayuiTable;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
 
 $paginator = \app\model\Article::order('id', 'desc')->paginate(10);
 
@@ -68,29 +75,35 @@ return LayuiTable::jsonResponse($paginator); // 统一 JsonResponse：{"code":0,
 
 ## 参数说明
 
-### LayuiTree 构造与输出
+### Layui 组件入口
+
+所有组件位于 `Initearth\ThinkLayuiHelper\Layui`，树形组件共同继承 `AbstractTreeComponent`：
 
 ```php
-new LayuiTree(iterable $rows = [], ?TreeConfig $config = null);
+new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 ```
 
-五个输出方法采用统一签名：
-
-```php
-toTree(array $options = [], array $selectedIds = [], array $disabledIds = []): array
-toTreeTable(array $options = [], array $selectedIds = [], array $disabledIds = []): array
-toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string
-toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string
-toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
-```
-
-| 方法 | `$options` 支持键 | 输出 |
+| 组件类 | 输出方法 | 输出 |
 | --- | --- | --- |
-| `toTree()` | `rootPid`, `childrenKey`, `isLastKey` | Layui tree 嵌套数据 |
-| `toTreeTable()` | `rootPid`, `pidKey`, `isParentKey`, `isLastKey` | Layui treeTable 深度优先平铺数据 |
-| `toMenu()` | 见下方渲染选项 | `ul.layui-menu` HTML；选中/禁用映射为 `layui-menu-item-checked` / `layui-disabled` |
-| `toNav()` | 见下方渲染选项 | `ul.layui-nav` HTML；选中/禁用映射为 `layui-this` / `layui-disabled` |
-| `toSelect()` | 见下方选择框选项 | Layui 2 `<select>` HTML；选中/禁用映射为 `<option selected>` / `<option disabled>`，禁用父节点时整组 `<optgroup disabled>` |
+| `LayuiTree` | `toTree(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui tree 嵌套数据 |
+| `LayuiTreeTable` | `toTreeTable(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui treeTable 深度优先平铺数据 |
+| `LayuiMenu` | `toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | `ul.layui-menu` HTML；选中/禁用映射为 `layui-menu-item-checked` / `layui-disabled` |
+| `LayuiNav` | `toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | `ul.layui-nav` HTML；选中/禁用映射为 `layui-this` / `layui-disabled` |
+| `LayuiSelect` | `toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui 2 `<select>` HTML；选中/禁用映射为 `<option selected>` / `<option disabled>`，禁用父节点时整组 `<optgroup disabled>` |
+| `LayuiTable` | 静态方法集合 | 表格响应、参数解析、列配置与前端脚本 |
+
+**共享方法与节点查询（`AbstractTreeComponent` / `TreeSource`）**
+
+| 方法 | 说明 |
+| --- | --- |
+| `of(iterable $rows = [], ?TreeConfig $config = null): static` | 静态工厂 |
+| `fromSource(TreeSource $source): static` | 由共享数据源创建组件 |
+| `source(): TreeSource` / `config(): TreeConfig` | 获取共享数据源与只读字段配置 |
+| `withRows(iterable $rows): static` / `withConfig(TreeConfig $config): static` | 不可变更新，返回新组件实例 |
+| `childrenOf()` / `descendantsOf()` / `descendantIdsOf()` | 直接子级与深度优先后代查询 |
+| `parentOf()` / `ancestorsOf()` / `ancestorIdsOf()` | 直接父级与全部祖先查询 |
+
+`TreeSource::from(iterable $rows = [], ?TreeConfig $config = null)` 一次构建索引与数据构建器，供多个组件复用。
 
 **`toTree()` / `toTreeTable()` 的 `$options`（`TreeOutputOptions`）**
 
@@ -172,8 +185,9 @@ toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []):
 
 ## 核心能力
 
-- **统一输出签名**：五个输出方法统一为 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，由只读 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验。
-- **不可变树实例**：只读配置对象，无全局单例；一次线性建索引、预缓存根列表，迭代式后代遍历，循环引用安全，默认树数据缓存复用。
+- **组件化目录**：`src/Layui/` 下每个 Layui 组件一个独立入口类（`LayuiTree`、`LayuiTreeTable`、`LayuiMenu`、`LayuiNav`、`LayuiSelect`、`LayuiTable`），共享 `TreeSource` 与 `AbstractTreeComponent`。
+- **统一输出签名**：五个树形输出方法统一为 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，由只读 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验。
+- **不可变数据源**：只读配置对象，无全局单例；一次线性建索引、预缓存根列表，迭代式后代遍历，循环引用安全，默认树数据缓存复用。
 - **最终栏目标识与节点状态**：`toTree()` / `toTreeTable()` 输出 `is_last`、`checked`、`disabled`，`selectedIds` / `disabledIds` 统一驱动五个输出方法。
 - **Layui 2 组件适配**：`tree` / `treeTable` / `menu` / `nav` / `form select`（搜索、分组、可创建选项）。
 - **表格服务端封装**：响应、分页/排序/搜索参数解析、列配置与 `table.render` 脚本生成。
@@ -184,7 +198,7 @@ toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []):
 
 - [快速开始](docs/guide/getting-started.md) · [配置](docs/guide/configuration.md) · [项目结构](docs/guide/structure.md)
 - [树形组件](docs/guide/tree.md) · [选择框](docs/guide/select.md) · [表格组件](docs/guide/table.md)
-- [LayuiTree API](docs/api/tree.md) · [LayuiTable API](docs/api/table.md)
+- [Layui 树形组件 API](docs/api/tree.md) · [LayuiTable API](docs/api/table.md)
 
 文档站点源码位于本仓库 `docs/`，本地预览：
 
@@ -198,11 +212,16 @@ cd docs && npm install && npm run dev
 config/layui_helper.php    # 默认配置
 src/
   Service.php              # ThinkPHP 服务
-  LayuiTree.php            # 不可变树形工具
-  LayuiTable.php           # 表格工具门面
+  Layui/                   # 每个 Layui 组件一个独立入口类
+    LayuiTree.php
+    LayuiTreeTable.php
+    LayuiMenu.php
+    LayuiNav.php
+    LayuiSelect.php
+    LayuiTable.php
   Config/                  # 只读 TreeConfig / TableConfig
   Support/                 # Arr 点路径、Html 转义
-  Tree/                    # 节点、索引、输出选项、构建与 HTML 渲染
+  Tree/                    # TreeSource、AbstractTreeComponent、索引、输出选项与渲染器
   Table/                   # 响应、请求解析、列配置与脚本渲染
 tests/                     # 自测脚本
 docs/                      # VitePress 文档站

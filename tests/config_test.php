@@ -11,8 +11,8 @@ require __DIR__ . '/TestCase.php';
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
 use Initearth\ThinkLayuiHelper\Config\TreeConfig;
-use Initearth\ThinkLayuiHelper\LayuiTable;
-use Initearth\ThinkLayuiHelper\LayuiTree;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTree;
 use Initearth\ThinkLayuiHelper\Service;
 use think\App;
 use think\Config as ThinkConfig;

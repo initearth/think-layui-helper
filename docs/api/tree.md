@@ -1,30 +1,16 @@
-# LayuiTree API
+# Layui 树形组件 API
 
-命名空间：`Initearth\ThinkLayuiHelper\LayuiTree`
+组件入口位于 `Initearth\ThinkLayuiHelper\Layui`，共享数据源与渲染基础设施位于 `Initearth\ThinkLayuiHelper\Tree`。
 
-不可变树形工具：构造时读取 `TreeConfig`（默认来自应用配置 `layui_helper.tree`）并建立 `TreeIndex`。
+## 组件入口
 
-## 构造与不可变更新
-
-| 方法 | 说明 |
-| --- | --- |
-| `__construct(iterable $rows = [], ?TreeConfig $config = null)` | 注入扁平数据（数组、`Collection` 或含 `toArray()` 的对象），可显式传入字段配置；未传时从 ThinkPHP 配置读取 |
-| `static of(iterable $rows = [], ?TreeConfig $config = null): self` | 静态工厂，等价于构造函数 |
-| `config(): TreeConfig` | 返回当前只读字段配置 |
-| `withRows(iterable $rows): self` | 返回持有新数据的新实例 |
-| `withConfig(TreeConfig $config): self` | 返回持有新字段配置的新实例（用当前数据重新建索引） |
-
-## Layui 输出
-
-五个输出方法采用统一签名 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`：
-
-| 方法 | `$options` 支持键 | 说明 |
+| 类 | 输出方法 | 说明 |
 | --- | --- | --- |
-| `toTree(...): array` | `rootPid`, `childrenKey`, `isLastKey` | Layui tree 嵌套数据 |
-| `toTreeTable(...): array` | `rootPid`, `pidKey`, `isParentKey`, `isLastKey` | Layui treeTable 平铺数据（深度优先） |
-| `toMenu(...): string` | `id`, `filter`, `class`, `href`, `selected`, `expanded` | Layui menu 的 HTML 结构 |
-| `toNav(...): string` | 上述选项及 `tree`, `side`, `accordion` | Layui nav 的 HTML 结构 |
-| `toSelect(...): string` | 见 [选择框选项一览](/guide/select#选项一览) | Layui 2 form select 的 HTML 结构 |
+| `LayuiTree` | `toTree(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui tree 嵌套数据；默认参数下的结果在实例内缓存 |
+| `LayuiTreeTable` | `toTreeTable(array $options = [], array $selectedIds = [], array $disabledIds = []): array` | Layui treeTable 平铺数据（深度优先） |
+| `LayuiMenu` | `toMenu(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui menu 的 HTML 结构 |
+| `LayuiNav` | `toNav(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui nav 的 HTML 结构 |
+| `LayuiSelect` | `toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string` | Layui 2 form select 的 HTML 结构 |
 
 `$selectedIds` / `$disabledIds` 均为节点 id 数组（`list<int\|string>`），用于默认选中与默认禁止选中，按字符串匹配并与源数据中的 `checked` / `disabled` 字段取并集；非法元素抛出 `InvalidArgumentException`。渲染映射见 [按节点 id 数组设置状态](/guide/tree#按节点-id-数组设置状态)。
 
@@ -36,16 +22,35 @@
 
 `checked` / `disabled` 兼容 `bool`、`0/1`、`'0'/'1'`、`'true'/'false'` 与 `null`，统一输出布尔值；对应配置设为 `''` 可关闭源字段映射（传入 id 数组仍会输出状态）。
 
-## 节点查询
+## 共享数据源 TreeSource
+
+`Initearth\ThinkLayuiHelper\Tree\TreeSource`（`readonly`）：一次构建 `TreeIndex` 与 `TreeBuilder`，供多个组件共享，避免重复建索引。
 
 | 方法 | 说明 |
 | --- | --- |
+| `__construct(array $rows = [], ?TreeConfig $config = null)` | 创建只读数据源并建立索引；未传配置时从 `layui_helper.tree` 读取 |
+| `static from(iterable $rows = [], ?TreeConfig $config = null): self` | 静态工厂，接受数组、`Collection` 或 `Traversable` |
+| `index(): TreeIndex` / `builder(): TreeBuilder` | 获取共享索引与数据构建器 |
+| `withRows(iterable $rows): self` / `withConfig(TreeConfig $config): self` | 不可变更新，返回新数据源 |
 | `childrenOf(int\|string\|null $pid): array` | 直接子级（list） |
 | `descendantsOf(int\|string $id, bool $includeSelf = false): array` | 全部后代（深度优先） |
 | `descendantIdsOf(int\|string $id, bool $includeSelf = false): array` | 全部后代 ID |
 | `parentOf(int\|string $id): ?array` | 直接父节点，无父级时返回 `null` |
 | `ancestorsOf(int\|string $id, bool $includeSelf = false): array` | 全部祖先（顶层 → 直接父级） |
 | `ancestorIdsOf(int\|string $id, bool $includeSelf = false): array` | 全部祖先 ID |
+
+## 组件公共基类 AbstractTreeComponent
+
+`Initearth\ThinkLayuiHelper\Tree\AbstractTreeComponent` 为五个树形组件提供统一构造、不可变更新与节点查询：
+
+| 方法 | 说明 |
+| --- | --- |
+| `__construct(iterable\|TreeSource $rows = [], ?TreeConfig $config = null)` | 直接传数据建索引，或传入共享的 `TreeSource` |
+| `static of(iterable $rows = [], ?TreeConfig $config = null): static` | 静态工厂 |
+| `static fromSource(TreeSource $source): static` | 由共享数据源创建组件 |
+| `source(): TreeSource` / `config(): TreeConfig` | 获取共享数据源与只读字段配置 |
+| `withRows(iterable $rows): static` / `withConfig(TreeConfig $config): static` | 不可变更新，返回新组件实例 |
+| `childrenOf()` / `descendantsOf()` / `descendantIdsOf()` / `parentOf()` / `ancestorsOf()` / `ancestorIdsOf()` | 转发至 `TreeSource` 的节点查询 |
 
 ## 配置对象
 

@@ -10,7 +10,7 @@ require __DIR__ . '/bootstrap.php';
 require __DIR__ . '/TestCase.php';
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
-use Initearth\ThinkLayuiHelper\LayuiTable;
+use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
 use think\Collection;
 use think\Container;
 use think\facade\Config;
