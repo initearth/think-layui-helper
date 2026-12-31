@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    // LayuiTree 字段映射
+    // 树形组件共享的源字段映射（LayuiTree / LayuiTreeTable / LayuiMenu / LayuiNav / LayuiSelect）
     'tree' => [
         'id'       => 'id',
         'pid'      => 'pid',
@@ -18,8 +18,66 @@ return [
         'disabled' => 'disabled',
     ],
 
-    // LayuiTable 响应与请求参数
-    'table' => [
+    // LayuiTree::toTree() 的默认输出选项；childrenKey / isLastKey 为 null 时沿用 tree 共享映射
+    'layui_tree' => [
+        'rootPid'     => null,
+        'childrenKey' => null,
+        'isLastKey'   => null,
+    ],
+
+    // LayuiTreeTable::toTreeTable() 的默认输出选项；isLastKey 为 null 时沿用 tree 共享映射
+    'layui_tree_table' => [
+        'rootPid'     => null,
+        'pidKey'      => 'parentId',
+        'isParentKey' => 'isParent',
+        'isLastKey'   => null,
+    ],
+
+    // LayuiMenu::toMenu() 的默认渲染选项
+    'layui_menu' => [
+        'id'       => null,
+        'filter'   => null,
+        'class'    => '',
+        'href'     => 'javascript:;',
+        'selected' => null,
+        'expanded' => false,
+    ],
+
+    // LayuiNav::toNav() 的默认渲染选项
+    'layui_nav' => [
+        'id'        => null,
+        'filter'    => null,
+        'class'     => '',
+        'href'      => 'javascript:;',
+        'selected'  => null,
+        'expanded'  => false,
+        'tree'      => false,
+        'side'      => false,
+        'accordion' => false,
+    ],
+
+    // LayuiSelect::toSelect() 的默认渲染选项
+    'layui_select' => [
+        'name'            => null,
+        'id'              => null,
+        'class'           => '',
+        'filter'          => null,
+        'placeholder'     => '',
+        'search'          => false,
+        'creatable'       => false,
+        'disabled'        => false,
+        'selected'        => null,
+        'disabledOptions' => null,
+        'verify'          => null,
+        'reqtext'         => null,
+        'appendTo'        => null,
+        'appendPosition'  => null,
+        'groupSelectable' => false,
+        'valueField'      => null,
+    ],
+
+    // LayuiTable 响应字段与请求参数
+    'layui_table' => [
         'statusName'   => 'code',
         'statusCode'   => 0,
         'msgName'      => 'msg',

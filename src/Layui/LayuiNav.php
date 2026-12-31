@@ -26,7 +26,7 @@ final class LayuiNav extends AbstractTreeComponent
         return (new NavRenderer($this->config()))->render(
             $nodes,
             $this->config()->children,
-            RenderOptions::fromArray($options)
+            RenderOptions::fromApp('layui_nav', $options)
         );
     }
 }

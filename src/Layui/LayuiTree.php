@@ -25,7 +25,7 @@ final class LayuiTree extends AbstractTreeComponent
         array $selectedIds = [],
         array $disabledIds = [],
     ): array {
-        $parsed = TreeOutputOptions::fromArray($options);
+        $parsed = TreeOutputOptions::fromApp('layui_tree', $options);
         if ($options === [] && $selectedIds === [] && $disabledIds === []) {
             return $this->baseTree ??= $this->source->builder()->toTree($parsed);
         }

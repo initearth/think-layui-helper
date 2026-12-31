@@ -46,7 +46,7 @@ $tree = new LayuiTree(TreeSource::from($list));    // 与其他组件共享索�
 | `LayuiNav::toNav()` | 上述选项及 `tree`, `side`, `accordion` | `ul.layui-nav` HTML |
 | `LayuiSelect::toSelect()` | 见 [选择框选项一览](/guide/select#选项一览) | `<select>` HTML |
 
-`$options` 由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验，未知键或非法类型抛出 `InvalidArgumentException`。
+`$options` 由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验，未知键或非法类型抛出 `InvalidArgumentException`。未传的选项默认来自 `config/layui_helper.php` 中对应组件的配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select`），详见 [配置](/guide/configuration#各组件独立配置)。
 
 ### `toTree()` / `toTreeTable()` 选项
 

@@ -6,7 +6,6 @@ namespace Initearth\ThinkLayuiHelper\Config;
 
 use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
-use think\Container;
 
 /**
  * 树形组件字段映射
@@ -52,12 +51,7 @@ final readonly class TreeConfig
 
     public static function fromApp(): self
     {
-        $container = Container::getInstance();
-        $config    = $container->has('config')
-            ? (array) $container->make('config')->get('layui_helper.tree', [])
-            : [];
-
-        return self::fromArray($config);
+        return self::fromArray(ComponentConfig::section('tree'));
     }
 
     public function with(array $overrides): self

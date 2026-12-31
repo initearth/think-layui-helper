@@ -14,6 +14,7 @@ src/
     LayuiSelect.php          # Layui 2 form select 组件：toSelect
     LayuiTable.php           # Layui table 组件静态门面
   Config/
+    ComponentConfig.php      # 读取 layui_helper 组件配置段并合并覆盖值
     TreeConfig.php           # 只读树字段映射
     TableConfig.php          # 只读表格响应与请求参数配置
   Support/
@@ -50,7 +51,7 @@ docs/                        # VitePress 文档站
 
 ## 设计要点
 
-- **组件入口独立**：`src/Layui/` 中每个文件只对应一个 Layui 组件，入口类只暴露该组件的输出方法；`LayuiTable` 为静态工具门面，无需实例化。
+- **组件入口独立**：`src/Layui/` 中每个文件只对应一个 Layui 组件，入口类只暴露该组件的输出方法；`LayuiTable` 为静态工具门面，无需实例化。每个组件在 `config/layui_helper.php` 中有同名独立配置段（`layui_tree` / `layui_tree_table` / `layui_menu` / `layui_nav` / `layui_select` / `layui_table`），由 `ComponentConfig` 读取并支持方法 `$options` 覆盖。
 - **共享数据源**：`TreeSource` 一次构建 `TreeIndex` 与 `TreeBuilder`，并提供节点查询；`AbstractTreeComponent` 统一构造、不可变更新与查询转发，多个组件可通过 `TreeSource::from($rows)` 共享索引。
 - **统一输出签名**：五个树形输出方法统一接收 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`；选项由只读的 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 解析与校验。
 - **线性建索引**：`TreeIndex` 一次扫描建立主键、父级与根节点索引；主键与父级统一规范化为字符串键，后代遍历使用显式栈，默认树数据缓存复用。

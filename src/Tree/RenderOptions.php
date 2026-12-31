@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Closure;
+use Initearth\ThinkLayuiHelper\Config\ComponentConfig;
 use Initearth\ThinkLayuiHelper\Support\Arr;
 
 /**
@@ -45,5 +46,11 @@ final readonly class RenderOptions
             side: (bool) ($options['side'] ?? false),
             accordion: (bool) ($options['accordion'] ?? false),
         );
+    }
+
+    /** 读取指定组件配置段（layui_menu / layui_nav），调用时选项优先 */
+    public static function fromApp(string $component, array $options = []): self
+    {
+        return self::fromArray(ComponentConfig::section($component, $options));
     }
 }

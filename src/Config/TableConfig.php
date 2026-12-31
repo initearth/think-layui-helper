@@ -6,7 +6,6 @@ namespace Initearth\ThinkLayuiHelper\Config;
 
 use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
-use think\Container;
 
 /**
  * 表格组件响应字段与请求参数配置
@@ -78,12 +77,7 @@ final readonly class TableConfig
 
     public static function fromApp(): self
     {
-        $container = Container::getInstance();
-        $config    = $container->has('config')
-            ? (array) $container->make('config')->get('layui_helper.table', [])
-            : [];
-
-        return self::fromArray($config);
+        return self::fromArray(ComponentConfig::section('layui_table'));
     }
 
     public function with(array $overrides): self

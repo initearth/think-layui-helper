@@ -145,7 +145,17 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 
 ### 配置参数
 
-发布到 `config/layui_helper.php`，分为 `tree` 与 `table` 两组。
+发布到 `config/layui_helper.php`，除共享的 `tree` 字段映射外，六个组件各有独立配置段，调用时 `$options` 优先于对应配置段：
+
+| 配置段 | 对应组件 | 说明 |
+| --- | --- | --- |
+| `tree` | 全部树形组件共享 | 源字段映射 |
+| `layui_tree` | `LayuiTree` | `toTree()` 默认输出选项：`rootPid`、`childrenKey`、`isLastKey` |
+| `layui_tree_table` | `LayuiTreeTable` | `toTreeTable()` 默认输出选项：`rootPid`、`pidKey`、`isParentKey`、`isLastKey` |
+| `layui_menu` | `LayuiMenu` | `toMenu()` 默认渲染选项：`id`、`filter`、`class`、`href`、`selected`、`expanded` |
+| `layui_nav` | `LayuiNav` | `layui_menu` 全部键及 `tree`、`side`、`accordion` |
+| `layui_select` | `LayuiSelect` | 选择框全部默认选项（见上方 `toSelect()` 选项表） |
+| `layui_table` | `LayuiTable` | 表格响应字段与请求参数 |
 
 | `tree` 键 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -153,7 +163,7 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 | `is_last` | `is_last` | 最终栏目标识字段名，`''` 关闭输出 |
 | `checked` / `disabled` | `checked` / `disabled` | 节点状态源字段名，输出为 Layui 标准布尔值；`''` 关闭源字段规范化 |
 
-| `table` 键 | 默认值 | 说明 |
+| `layui_table` 键 | 默认值 | 说明 |
 | --- | --- | --- |
 | `statusName` / `statusCode` | `code` / `0` | 状态码字段名（支持点路径）与成功状态码 |
 | `msgName` / `msg` | `msg` / `''` | 消息字段名（支持点路径）与默认消息 |
@@ -163,7 +173,7 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 | `fieldName` / `orderName` | `field` / `order` | 排序请求参数名 |
 | `defaultField` / `defaultOrder` | `''` / `''` | 默认排序字段与方式（`''` / `asc` / `desc`） |
 
-运行时可通过 `TreeConfig` / `TableConfig` 或各方法的 `$options` 局部覆盖，未知配置键会抛 `InvalidArgumentException`。
+`layui_tree` / `layui_tree_table` 的 `childrenKey` / `isLastKey` 默认 `null` 表示沿用 `tree.children` / `tree.is_last`。运行时可通过 `TreeConfig` / `TableConfig` 或各方法的 `$options` 局部覆盖，未知配置键会抛 `InvalidArgumentException`。完整配置见 [配置文档](docs/guide/configuration.md)。
 
 ### LayuiTable 方法
 
@@ -185,7 +195,7 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 
 ## 核心能力
 
-- **组件化目录**：`src/Layui/` 下每个 Layui 组件一个独立入口类（`LayuiTree`、`LayuiTreeTable`、`LayuiMenu`、`LayuiNav`、`LayuiSelect`、`LayuiTable`），共享 `TreeSource` 与 `AbstractTreeComponent`。
+- **组件化目录与独立配置**：`src/Layui/` 下每个 Layui 组件一个独立入口类（`LayuiTree`、`LayuiTreeTable`、`LayuiMenu`、`LayuiNav`、`LayuiSelect`、`LayuiTable`），共享 `TreeSource` 与 `AbstractTreeComponent`；`config/layui_helper.php` 为每个组件提供独立配置段。
 - **统一输出签名**：五个树形输出方法统一为 `(array $options = [], array $selectedIds = [], array $disabledIds = [])`，由只读 `TreeOutputOptions` / `RenderOptions` / `SelectOptions` 校验。
 - **不可变数据源**：只读配置对象，无全局单例；一次线性建索引、预缓存根列表，迭代式后代遍历，循环引用安全，默认树数据缓存复用。
 - **最终栏目标识与节点状态**：`toTree()` / `toTreeTable()` 输出 `is_last`、`checked`、`disabled`，`selectedIds` / `disabledIds` 统一驱动五个输出方法。
@@ -219,7 +229,7 @@ src/
     LayuiNav.php
     LayuiSelect.php
     LayuiTable.php
-  Config/                  # 只读 TreeConfig / TableConfig
+  Config/                  # ComponentConfig 与只读 TreeConfig / TableConfig
   Support/                 # Arr 点路径、Html 转义
   Tree/                    # TreeSource、AbstractTreeComponent、索引、输出选项与渲染器
   Table/                   # 响应、请求解析、列配置与脚本渲染

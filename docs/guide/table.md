@@ -51,7 +51,7 @@ Layui 的 `response.dataName` 只支持顶层字段名，无法直接读取 `row
 
 ```php
 // config/layui_helper.php
-'table' => [
+'layui_table' => [
     'statusName' => 'status',
     'statusCode' => 200,
     'msgName'    => 'message',

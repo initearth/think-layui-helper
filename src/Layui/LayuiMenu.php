@@ -26,7 +26,7 @@ final class LayuiMenu extends AbstractTreeComponent
         return (new MenuRenderer($this->config()))->render(
             $nodes,
             $this->config()->children,
-            RenderOptions::fromArray($options)
+            RenderOptions::fromApp('layui_menu', $options)
         );
     }
 }

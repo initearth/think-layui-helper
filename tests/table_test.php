@@ -183,7 +183,7 @@ TestCase::same('nested status/count merge', LayuiTable::response($rows, 3, [
 ]);
 
 // 从应用配置同步 response / request / parseData 到前端
-\think\facade\Config::set(['table' => $demo3 + [
+\think\facade\Config::set(['layui_table' => $demo3 + [
     'pageName' => 'curr', 'limitName' => 'nums',
 ]], 'layui_helper');
 $client = LayuiTable::render(['elem' => '#ID-table-demo-parse']);
@@ -207,7 +207,7 @@ TestCase::throws('dotted request name rejected', InvalidArgumentException::class
     static fn () => TableConfig::fromArray(['pageName' => 'page.curr']));
 
 // 统一响应：initearth/think-response 的 JsonResponse
-Config::set(['table' => []], 'layui_helper');
+Config::set(['layui_table' => []], 'layui_helper');
 $unified = LayuiTable::jsonResponse($rows, 100, [], ['X-Test' => '1']);
 TestCase::same('jsonResponse type', get_class($unified), \Initearth\ThinkResponse\http\JsonResponse::class);
 TestCase::same('jsonResponse content', json_decode($unified->getContent(), true), [

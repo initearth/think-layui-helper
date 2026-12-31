@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkLayuiHelper\Tree;
 
+use Initearth\ThinkLayuiHelper\Config\ComponentConfig;
 use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 
@@ -74,5 +75,11 @@ final readonly class SelectOptions
             groupSelectable: (bool) ($options['groupSelectable'] ?? false),
             valueField: $stringOrNull('valueField'),
         );
+    }
+
+    /** 读取 layui_select 配置段，调用时选项优先 */
+    public static function fromApp(array $options = []): self
+    {
+        return self::fromArray(ComponentConfig::section('layui_select', $options));
     }
 }

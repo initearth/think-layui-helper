@@ -85,8 +85,10 @@ $config->toArray();
 
 ```php
 TreeOutputOptions::fromArray(['rootPid' => 0, 'childrenKey' => 'nodes', 'isLastKey' => '']);
+TreeOutputOptions::fromApp('layui_tree');        // 读取配置段并支持 $options 覆盖
+TreeOutputOptions::fromApp('layui_tree_table');
 ```
 
-渲染选项 `Initearth\ThinkLayuiHelper\Tree\RenderOptions`（`readonly`）可通过 `RenderOptions::fromArray()` 创建，也支持直接传入 `toMenu()` / `toNav()` 的选项数组；未知键会抛出 `InvalidArgumentException`。
+渲染选项 `Initearth\ThinkLayuiHelper\Tree\RenderOptions`（`readonly`）可通过 `RenderOptions::fromArray()` 创建，或由 `RenderOptions::fromApp('layui_menu' | 'layui_nav', $options)` 读取组件配置段；也支持直接传入 `toMenu()` / `toNav()` 的选项数组，未知键会抛出 `InvalidArgumentException`。
 
-选择框选项 `Initearth\ThinkLayuiHelper\Tree\SelectOptions`（`readonly`）同样支持 `fromArray()`，完整选项见 [选择框选项一览](/guide/select#选项一览)。
+选择框选项 `Initearth\ThinkLayuiHelper\Tree\SelectOptions`（`readonly`）同样支持 `fromArray()` 与 `SelectOptions::fromApp($options)`（读取 `layui_select`），完整选项见 [选择框选项一览](/guide/select#选项一览)。

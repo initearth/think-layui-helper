@@ -1,6 +1,16 @@
 # 配置
 
-配置文件发布到应用的 `config/layui_helper.php`，配置键为 `layui_helper`，分为 `tree` 与 `table` 两组。
+配置文件发布到应用的 `config/layui_helper.php`，配置键为 `layui_helper`。除共享的 `tree` 字段映射外，`src/Layui/` 下六个组件各有独立配置段，配置段名与组件一一对应：
+
+| 配置段 | 对应组件 | 作用 |
+| --- | --- | --- |
+| `tree` | 全部树形组件共享 | 源字段映射 |
+| `layui_tree` | `LayuiTree` | `toTree()` 默认输出选项 |
+| `layui_tree_table` | `LayuiTreeTable` | `toTreeTable()` 默认输出选项 |
+| `layui_menu` | `LayuiMenu` | `toMenu()` 默认渲染选项 |
+| `layui_nav` | `LayuiNav` | `toNav()` 默认渲染选项 |
+| `layui_select` | `LayuiSelect` | `toSelect()` 默认渲染选项 |
+| `layui_table` | `LayuiTable` | 响应字段与请求参数 |
 
 ```php
 <?php
@@ -8,41 +18,105 @@
 declare(strict_types=1);
 
 return [
-    // LayuiTree 字段映射
+    // 树形组件共享的源字段映射
     'tree' => [
-        'id'       => 'id',       // 主键字段名
-        'pid'      => 'pid',      // 父级字段名
-        'title'    => 'title',    // 名称字段名
-        'children' => 'children', // toTree() 输出的子级字段名
-        'is_last'  => 'is_last',  // 最终栏目标识字段名，设为空字符串可关闭输出
-        'checked'  => 'checked',  // 节点选中状态源字段，输出为布尔 checked；设为空字符串关闭
-        'disabled' => 'disabled', // 节点禁用状态源字段，输出为布尔 disabled；设为空字符串关闭
+        'id'       => 'id',
+        'pid'      => 'pid',
+        'title'    => 'title',
+        'children' => 'children',
+
+        // 标识无子级的最终栏目（可写入内容）；设为空字符串可关闭输出
+        'is_last'  => 'is_last',
+
+        // 树节点状态源字段，统一输出为 Layui 标准布尔 checked / disabled；设为空字符串可关闭
+        'checked'  => 'checked',
+        'disabled' => 'disabled',
+    ],
+
+    // LayuiTree::toTree() 的默认输出选项；childrenKey / isLastKey 为 null 时沿用 tree 共享映射
+    'layui_tree' => [
+        'rootPid'     => null,
+        'childrenKey' => null,
+        'isLastKey'   => null,
+    ],
+
+    // LayuiTreeTable::toTreeTable() 的默认输出选项
+    'layui_tree_table' => [
+        'rootPid'     => null,
+        'pidKey'      => 'parentId',
+        'isParentKey' => 'isParent',
+        'isLastKey'   => null,
+    ],
+
+    // LayuiMenu::toMenu() 的默认渲染选项
+    'layui_menu' => [
+        'id'       => null,
+        'filter'   => null,
+        'class'    => '',
+        'href'     => 'javascript:;',
+        'selected' => null,
+        'expanded' => false,
+    ],
+
+    // LayuiNav::toNav() 的默认渲染选项
+    'layui_nav' => [
+        'id'        => null,
+        'filter'    => null,
+        'class'     => '',
+        'href'      => 'javascript:;',
+        'selected'  => null,
+        'expanded'  => false,
+        'tree'      => false,
+        'side'      => false,
+        'accordion' => false,
+    ],
+
+    // LayuiSelect::toSelect() 的默认渲染选项
+    'layui_select' => [
+        'name'            => null,
+        'id'              => null,
+        'class'           => '',
+        'filter'          => null,
+        'placeholder'     => '',
+        'search'          => false,
+        'creatable'       => false,
+        'disabled'        => false,
+        'selected'        => null,
+        'disabledOptions' => null,
+        'verify'          => null,
+        'reqtext'         => null,
+        'appendTo'        => null,
+        'appendPosition'  => null,
+        'groupSelectable' => false,
+        'valueField'      => null,
     ],
 
     // LayuiTable 响应字段与请求参数
-    'table' => [
-        'statusName'   => 'code', // 状态码字段名，支持点路径
-        'statusCode'   => 0,      // 成功状态码
-        'msgName'      => 'msg',  // 消息字段名，支持点路径
-        'msg'          => '',     // 默认消息
-        'countName'    => 'count',// 总数字段名，支持点路径
-        'dataName'     => 'data', // 数据字段名，支持点路径
-        'pageName'     => 'page', // 页码参数名
-        'limitName'    => 'limit',// 每页条数参数名
-        'page'         => 1,      // 默认页码
-        'limit'        => 10,     // 默认每页条数
-        'maxLimit'     => 1000,   // 每页条数上限
-        'fieldName'    => 'field',// 排序字段参数名
-        'orderName'    => 'order',// 排序方式参数名
-        'defaultField' => '',     // 默认排序字段
-        'defaultOrder' => '',     // 默认排序方式
+    'layui_table' => [
+        'statusName'   => 'code',
+        'statusCode'   => 0,
+        'msgName'      => 'msg',
+        'msg'          => '',
+        'countName'    => 'count',
+        'dataName'     => 'data',
+        'pageName'     => 'page',
+        'limitName'    => 'limit',
+        'page'         => 1,
+        'limit'        => 10,
+        'maxLimit'     => 1000,
+        'fieldName'    => 'field',
+        'orderName'    => 'order',
+        'defaultField' => '',
+        'defaultOrder' => '',
     ],
 ];
 ```
 
-`TreeConfig` / `TableConfig` 均为只读值对象，未知配置键、空字段名、重复字段名、非法路径或非法数值会抛出 `InvalidArgumentException`。`Service::register()` 使用包默认配置补齐应用配置中缺失的键，用户配置优先。
+`TreeConfig` / `TableConfig` 及各类选项对象均为只读值对象，未知配置键、空字段名、重复字段名、非法路径或非法数值会抛出 `InvalidArgumentException`。`Service::register()` 使用包默认配置按配置段递归补齐应用配置中缺失的键，用户配置优先。
 
-## 树字段映射
+调用方法时传入的 `$options` 始终优先于对应配置段；`Config\ComponentConfig` 负责读取配置段并合并覆盖值。
+
+## 树字段映射（tree）
 
 数据表字段与默认不同（例如 `cid` / `parent_id` / `name`）时，仅覆盖 `tree` 分组即可：
 
@@ -66,7 +140,7 @@ return [
 
 - 改为其他字段名（如 `is_leaf`）可适配已有前端字段；
 - 设为空字符串 `''` 可全局关闭该字段输出；
-- 单次调用可通过 `$options['isLastKey']` 覆盖（传 `''` 关闭），详见 [树形组件](/guide/tree#is_last-最终栏目判定)。
+- 单次调用可通过 `$options['isLastKey']` 覆盖（传 `''` 关闭），组件默认可通过 `layui_tree.isLastKey` / `layui_tree_table.isLastKey` 设置（`null` 沿用 `tree.is_last`），详见 [树形组件](/guide/tree#is_last-最终栏目判定)。
 
 ### 节点状态 checked / disabled
 
@@ -81,12 +155,38 @@ return [
 
 设为空字符串 `''` 表示关闭源字段的补充与规范化（未传 id 数组时源数据原样保留；传入 `selectedIds` / `disabledIds` 仍会输出状态）。所有字段映射名必须互不相同。
 
-## 表格响应与点路径
+## 各组件独立配置
+
+### `layui_tree` / `layui_tree_table`
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `rootPid` | `null` | 严格的根 pid；`null` 时按孤立父级判定根 |
+| `childrenKey` | `null`（仅 `layui_tree`） | 子级字段名；`null` 沿用 `tree.children` |
+| `pidKey` | `'parentId'`（仅 `layui_tree_table`） | 平铺输出的父级字段名 |
+| `isParentKey` | `'isParent'`（仅 `layui_tree_table`） | 父节点标识字段名，`null` 关闭 |
+| `isLastKey` | `null` | 最终栏目字段名；`null` 沿用 `tree.is_last`，`''` 关闭 |
+
+### `layui_menu` / `layui_nav`
+
+| 键 | 默认值 | 说明 |
+| --- | --- | --- |
+| `id` / `filter` / `class` | `null` / `null` / `''` | 容器 `id`、`lay-filter`、附加 class |
+| `href` | `'javascript:;'` | 默认链接字符串；按节点生成链接需在调用时传回调 |
+| `selected` | `null` | 默认选中节点 id |
+| `expanded` | `false` | 默认展开节点 id，`true` 表示全部展开 |
+| `tree` / `side` / `accordion` | `false`（仅 `layui_nav`） | 垂直导航、侧边模式、手风琴 |
+
+### `layui_select`
+
+支持 [选择框选项一览](/guide/select#选项一览) 中的全部键，默认 `search` / `creatable` / `disabled` / `groupSelectable` 均为 `false`，`placeholder` / `class` 为空字符串，其余为 `null`。配置中开启 `creatable` 时必须同时开启 `search`，否则抛出 `InvalidArgumentException`。
+
+### `layui_table`
 
 `statusName` / `msgName` / `countName` / `dataName` 支持点路径，例如 Layui 官方 `demo3.json` 的结构：
 
 ```php
-'table' => [
+'layui_table' => [
     'statusName' => 'status',
     'statusCode' => 200,
     'msgName'    => 'message',
@@ -112,15 +212,17 @@ $tree   = new LayuiTree($list, $config);
 $other  = $tree->withConfig($config->with(['children' => 'items']));
 ```
 
-表格方法通过 `$options` 局部覆盖：
+组件方法通过 `$options` 局部覆盖对应配置段：
 
 ```php
+use Initearth\ThinkLayuiHelper\Layui\LayuiMenu;
 use Initearth\ThinkLayuiHelper\Layui\LayuiTable;
 
 LayuiTable::response($rows, count: 100, options: ['statusName' => 'status', 'statusCode' => 200]);
 LayuiTable::page(options: ['pageName' => 'p', 'limitName' => 'size']);
+echo (new LayuiMenu($list))->toMenu(['filter' => 'menu-demo']);
 ```
 
 ## 配置生效时机
 
-`LayuiTree` 在构造时读取 `tree` 分组，`LayuiTable` 在每次静态方法调用时读取 `table` 分组。修改 `config/layui_helper.php` 后新建树实例或重新调用表格方法即可生效。
+`TreeConfig` 在构造 `TreeSource` / 组件时读取 `tree` 分组；各输出方法在调用时读取自己的组件配置段；`LayuiTable` 在每次静态方法调用时读取 `layui_table` 分组。修改 `config/layui_helper.php` 后新建组件实例或重新调用方法即可生效。

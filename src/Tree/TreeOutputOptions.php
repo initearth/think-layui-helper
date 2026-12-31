@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkLayuiHelper\Tree;
 
+use Initearth\ThinkLayuiHelper\Config\ComponentConfig;
 use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 
@@ -50,6 +51,12 @@ final readonly class TreeOutputOptions
                 ? self::stringOrNull($options, 'isParentKey')
                 : 'isParent',
         );
+    }
+
+    /** 读取指定组件配置段（layui_tree / layui_tree_table），调用时选项优先 */
+    public static function fromApp(string $component, array $options = []): self
+    {
+        return self::fromArray(ComponentConfig::section($component, $options));
     }
 
     private static function stringOrNull(array $options, string $key): ?string

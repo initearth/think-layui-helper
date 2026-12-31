@@ -25,7 +25,7 @@ final class LayuiSelect extends AbstractTreeComponent
         return (new SelectRenderer($this->config()))->render(
             $nodes,
             $this->config()->children,
-            SelectOptions::fromArray($options)
+            SelectOptions::fromApp($options)
         );
     }
 }
