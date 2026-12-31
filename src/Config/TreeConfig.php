@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkLayuiHelper\Config;
 
+use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 use think\Container;
 
@@ -27,7 +28,7 @@ final readonly class TreeConfig
 
     public static function fromArray(array $config = []): self
     {
-        self::assertKnownKeys($config, ['id', 'pid', 'title', 'children']);
+        Arr::assertKnownKeys($config, ['id', 'pid', 'title', 'children'], 'tree');
 
         return new self(
             id: (string) ($config['id'] ?? 'id'),
@@ -60,13 +61,5 @@ final readonly class TreeConfig
             'title'    => $this->title,
             'children' => $this->children,
         ];
-    }
-
-    private static function assertKnownKeys(array $config, array $allowed): void
-    {
-        $unknown = array_diff(array_keys($config), $allowed);
-        if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown tree config key(s): ' . implode(', ', $unknown));
-        }
     }
 }

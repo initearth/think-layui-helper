@@ -72,4 +72,10 @@ final class LayuiTable
     {
         return Renderer::script($options);
     }
+
+    /** 生成归一化当前响应结构的 parseData JS 函数表达式（无需转换时返回空字符串） */
+    public static function parseDataJs(array $options = []): string
+    {
+        return TableConfig::fromApp()->with($options)->parseDataJs();
+    }
 }

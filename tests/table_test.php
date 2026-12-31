@@ -153,4 +153,56 @@ TestCase::same('table config with', TableConfig::fromApp()->with(['statusName' =
 TestCase::throws('table config rejects unknown key', InvalidArgumentException::class,
     static fn () => TableConfig::fromArray(['unknown' => 1]));
 
+// Layui 2 demo3.json：嵌套响应结构 + parseData 归一化
+$demo3 = [
+    'statusName' => 'status',
+    'statusCode' => 200,
+    'msgName'    => 'message',
+    'countName'  => 'total',
+    'dataName'   => 'rows.item',
+];
+$demo3Response = LayuiTable::response([['id' => '10001', 'username' => '杜甫']], 8, $demo3);
+TestCase::same('demo3 response shape', $demo3Response, [
+    'status'  => 200,
+    'message' => '',
+    'total'   => 8,
+    'rows'    => ['item' => [['id' => '10001', 'username' => '杜甫']]],
+]);
+TestCase::same('demo3 error response', LayuiTable::error('失败', 400, $demo3),
+    ['status' => 400, 'message' => '失败']);
+TestCase::same('demo3 parseData js', LayuiTable::parseDataJs($demo3),
+    'function(res){return {code:res.status,msg:res.message,count:res.total,data:res.rows?.item};}');
+TestCase::same('default needs no parseData', LayuiTable::parseDataJs(), '');
+TestCase::same('nested status/count merge', LayuiTable::response($rows, 3, [
+    'statusName' => 'meta.code', 'statusCode' => 200,
+    'msgName' => 'meta.message', 'countName' => 'meta.total',
+]), [
+    'meta' => ['code' => 200, 'message' => '', 'total' => 3],
+    'data' => $rows,
+]);
+
+// 从应用配置同步 response / request / parseData 到前端
+\think\facade\Config::set(['table' => $demo3 + [
+    'pageName' => 'curr', 'limitName' => 'nums',
+]], 'layui_helper');
+$client = LayuiTable::render(['elem' => '#ID-table-demo-parse']);
+TestCase::same('render syncs response statusCode', $client['response'], ['statusCode' => 200]);
+TestCase::same('render syncs request names', $client['request'], ['pageName' => 'curr', 'limitName' => 'nums']);
+TestCase::same('render user response override wins',
+    LayuiTable::render(['response' => ['statusCode' => 201]])['response'], ['statusCode' => 201]);
+
+$demo3Script = LayuiTable::script([
+    'elem' => '#ID-table-demo-parse', 'url' => '/api/users', 'height' => 315, 'cols' => ['id'],
+]);
+TestCase::contains('script injects parseData function', $demo3Script,
+    '"parseData":function(res){return {code:res.status,msg:res.message,count:res.total,data:res.rows?.item};}');
+TestCase::contains('script syncs response', $demo3Script, '"response":{"statusCode":200}');
+TestCase::contains('script syncs request', $demo3Script, '"request":{"pageName":"curr","limitName":"nums"}');
+
+// 点路径校验
+TestCase::throws('invalid data path rejected', InvalidArgumentException::class,
+    static fn () => TableConfig::fromArray(['dataName' => 'rows..item']));
+TestCase::throws('dotted request name rejected', InvalidArgumentException::class,
+    static fn () => TableConfig::fromArray(['pageName' => 'page.curr']));
+
 TestCase::finish();

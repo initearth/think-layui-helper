@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkLayuiHelper\Config;
 
+use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 use think\Container;
 
@@ -34,6 +35,15 @@ final readonly class TableConfig
                 throw new InvalidArgumentException('Table field names must not be empty.');
             }
         }
+        // 响应字段支持点路径（如 rows.item）；请求参数名必须是单个标识符
+        foreach ([$statusName, $msgName, $countName, $dataName] as $path) {
+            Arr::segments($path);
+        }
+        foreach ([$pageName, $limitName, $fieldName, $orderName] as $name) {
+            if (count(Arr::segments($name)) !== 1) {
+                throw new InvalidArgumentException('Request parameter names must not contain dots.');
+            }
+        }
         if ($page < 1 || $limit < 1 || $maxLimit < 1) {
             throw new InvalidArgumentException('Table page, limit and maxLimit must be positive integers.');
         }
@@ -41,7 +51,7 @@ final readonly class TableConfig
 
     public static function fromArray(array $config = []): self
     {
-        self::assertKnownKeys($config, array_keys(self::defaults()));
+        Arr::assertKnownKeys($config, array_keys(self::defaults()), 'table');
         $values = array_replace(self::defaults(), $config);
 
         return new self(
@@ -99,6 +109,50 @@ final readonly class TableConfig
         ];
     }
 
+    /** Layui table.render 的 response 覆盖项（parseData 会归一化为标准字段名） */
+    public function clientResponse(): array
+    {
+        return $this->statusCode === 0 ? [] : ['statusCode' => $this->statusCode];
+    }
+
+    /** Layui table.render 的 request 覆盖项 */
+    public function clientRequest(): array
+    {
+        $request = [];
+        if ($this->pageName !== 'page') {
+            $request['pageName'] = $this->pageName;
+        }
+        if ($this->limitName !== 'limit') {
+            $request['limitName'] = $this->limitName;
+        }
+
+        return $request;
+    }
+
+    /** 响应字段与 Layui 默认字段名或结构不一致时，需要 parseData 转换 */
+    public function needsParseData(): bool
+    {
+        return $this->statusName !== 'code'
+            || $this->msgName !== 'msg'
+            || $this->countName !== 'count'
+            || $this->dataName !== 'data';
+    }
+
+    /** 生成将当前响应结构归一化为 Layui 标准格式的 parseData 函数表达式 */
+    public function parseDataJs(): string
+    {
+        if (!$this->needsParseData()) {
+            return '';
+        }
+
+        $expr = static fn (string $path): string => 'res.' . implode('?.', Arr::segments($path));
+
+        return 'function(res){return {code:' . $expr($this->statusName)
+            . ',msg:' . $expr($this->msgName)
+            . ',count:' . $expr($this->countName)
+            . ',data:' . $expr($this->dataName) . '};}';
+    }
+
     private static function defaults(): array
     {
         return [
@@ -120,11 +174,4 @@ final readonly class TableConfig
         ];
     }
 
-    private static function assertKnownKeys(array $config, array $allowed): void
-    {
-        $unknown = array_diff(array_keys($config), $allowed);
-        if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown table config key(s): ' . implode(', ', $unknown));
-        }
-    }
 }

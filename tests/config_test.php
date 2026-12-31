@@ -81,6 +81,17 @@ TestCase::same('table reads where config', LayuiTable::where([], [], [
 ]), ['keyword' => 'abc']);
 TestCase::same('render limit follows config', LayuiTable::render([])['limit'], 15);
 
+// 应用配置中的嵌套响应路径同时驱动后端响应与前端脚本
+Config::set(['table' => [
+    'statusName' => 'status', 'statusCode' => 200, 'msgName' => 'message',
+    'countName' => 'total', 'dataName' => 'rows.item',
+]], 'layui_helper');
+TestCase::same('nested config response', LayuiTable::response([['id' => 1]], 8), [
+    'status' => 200, 'message' => '', 'total' => 8, 'rows' => ['item' => [['id' => 1]]],
+]);
+TestCase::contains('nested config script parseData', LayuiTable::script([]), 'data:res.rows?.item');
+TestCase::same('nested config response option', LayuiTable::render([])['response'], ['statusCode' => 200]);
+
 // 扁平旧配置不再生效
 Config::set(['id' => 'cid', 'pid' => 'parent_id'], 'layui_helper');
 TestCase::same('flat legacy keys ignored', TreeConfig::fromApp()->id, 'id');

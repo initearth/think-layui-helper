@@ -11,6 +11,7 @@ src/
   Config/
     TreeConfig.php           # 只读树字段映射
     TableConfig.php          # 只读表格响应与请求参数配置
+  Support/Arr.php            # 数组点路径与配置键校验
   Support/Html.php           # HTML / JSON 属性转义
   Tree/
     Node.php                 # 规范化树节点
@@ -43,6 +44,7 @@ tests/
 - **严格输入**：字段缺失、重复主键、非法类型、未知配置键或渲染选项均抛出 `InvalidArgumentException`，不静默降级。
 - **循环安全**：后代、祖先与嵌套树构建均对异常循环数据做访问标记防护。
 - **渲染复用**：`HtmlRenderer` 抽取 `menu` / `nav` 共享的容器属性、链接与选中状态逻辑，`Support\Html` 统一转义；HTML 输出始终转义。
+- **前后端表格配置同步**：`Support\Arr` 支持响应字段点路径（如 `rows.item`），`Renderer` 据此输出匹配的 `response` / `request` 与 `parseData`，无需在前端重复维护映射。
 
 ## 测试
 

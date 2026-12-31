@@ -35,6 +35,65 @@ LayuiTable::response($list, count: $total, options: [
 return json(LayuiTable::error('参数错误'));
 ```
 
+### 自定义响应结构与 parseData
+
+[Layui 2 table 的数据格式转换示例](https://layui.dev/docs/2/table/) 使用如下数据源（`demo3.json`）：
+
+```json
+{"status":200,"message":"","total":8,"rows":{"item":[...]}}
+```
+
+Layui 的 `response.dataName` 只支持顶层字段名，无法直接读取 `rows.item`，因此需要配合 `parseData` 把嵌套结构归一化。本包通过**点路径响应字段**同时解决后端输出与前端配置：
+
+```php
+// config/layui_helper.php
+'table' => [
+    'statusName' => 'status',
+    'statusCode' => 200,
+    'msgName'    => 'message',
+    'countName'  => 'total',
+    'dataName'   => 'rows.item',
+],
+```
+
+```php
+// 控制器
+return json(LayuiTable::response($list, count: $total));
+// 或单次覆盖：LayuiTable::response($list, $total, options: ['dataName' => 'rows.item', ...]);
+```
+
+```php
+// 视图：自动输出 response.statusCode、request 与 parseData
+echo LayuiTable::script([
+    'elem'   => '#ID-table-demo-parse',
+    'url'    => '/api/users',
+    'page'   => true,
+    'height' => 315,
+    'cols'   => [[
+        ['field' => 'id', 'title' => 'ID', 'width' => 80, 'fixed' => 'left', 'sort' => true],
+        ['field' => 'username', 'title' => '用户名', 'width' => 120],
+    ]],
+]);
+```
+
+生成的脚本等价于官方文档的写法：
+
+```js
+table.render({
+  elem: '#ID-table-demo-parse',
+  url: '/api/users',
+  page: true,
+  response: { statusCode: 200 },
+  parseData: function(res){return {code:res.status,msg:res.message,count:res.total,data:res.rows?.item};},
+  cols: [[/* ... */]],
+  height: 315
+});
+```
+
+- `statusName` / `msgName` / `countName` / `dataName` 支持点路径（仅允许标识符段，如 `meta.total`、`rows.item`），非法路径会抛出 `InvalidArgumentException`。
+- `statusCode` 与 `pageName` / `limitName` 会自动同步到 `render()` / `script()` 的 `response` / `request` 选项，用户传入的同名选项优先。
+- 手写 JS 时可通过 `LayuiTable::parseDataJs()` 获取归一化函数表达式；默认字段结构下返回空字符串。
+
 ## 分页、排序与搜索
 
 ```php
@@ -98,7 +157,7 @@ echo LayuiTable::script([
 ```
 
 ::: warning
-`script()` 只适用于可 JSON 序列化的配置，不能包含 `done` / `toolbar` 等 JS 回调函数；序列化失败会抛出 `JsonException`。
+`script()` 除自动生成的 `parseData` 外只适用于可 JSON 序列化的配置，不能包含 `done` / `toolbar` 等自定义 JS 回调函数；序列化失败会抛出 `JsonException`。
 :::
 
 完整方法列表见 [LayuiTable API](/api/table)。

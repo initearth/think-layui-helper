@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Table;
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
+use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 use think\Collection;
 use think\Paginator;
@@ -19,22 +20,24 @@ final class ResponseBuilder
     public static function response(mixed $data, TableConfig $config, ?int $count = null): array
     {
         [$items, $total] = self::normalize($data, $count);
+        $result = [];
 
-        return [
-            $config->statusName => $config->statusCode,
-            $config->msgName    => $config->msg,
-            $config->countName  => $total,
-            $config->dataName   => $items,
-        ];
+        Arr::set($result, $config->statusName, $config->statusCode);
+        Arr::set($result, $config->msgName, $config->msg);
+        Arr::set($result, $config->countName, $total);
+        Arr::set($result, $config->dataName, $items);
+
+        return $result;
     }
 
     /** @return array<string, mixed> */
     public static function error(TableConfig $config, string $message, int $code): array
     {
-        return [
-            $config->statusName => $code,
-            $config->msgName    => $message,
-        ];
+        $result = [];
+        Arr::set($result, $config->statusName, $code);
+        Arr::set($result, $config->msgName, $message);
+
+        return $result;
     }
 
     /** @return array{0: list<array>, 1: int} */

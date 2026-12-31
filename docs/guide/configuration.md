@@ -56,7 +56,9 @@ return [
 
 `LayuiTree` 读取 `tree` 分组，`LayuiTable` 读取 `table` 分组。
 
-配置的字段名用于读取源数据；`toTree()` / `toTreeTable()` / `toMenu()` / `toNav()` 会自动补充 Layui 默认的 `id` / `title` 字段（原字段仍保留），因此前端不需要额外配置 `customName`。
+配置的字段名用于读取源数据；`toTree()` / `toTreeTable()` / `toMenu()` / `toNav()` / `toSelect()` 会自动补充 Layui 默认的 `id` / `title` 字段（原字段仍保留），因此前端不需要额外配置 `customName`。
+
+`table` 分组的 `statusName` / `msgName` / `countName` / `dataName` 支持点路径（如 `rows.item`），并与 `statusCode` / `pageName` / `limitName` 一起自动同步到 `LayuiTable::render()` / `script()` 的 `response`、`request` 与 `parseData`，详见 [表格组件](/guide/table#自定义响应结构与 parsedata)。
 
 ## 运行时覆盖
 

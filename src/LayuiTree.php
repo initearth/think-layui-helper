@@ -27,7 +27,7 @@ final class LayuiTree
     public function __construct(iterable $rows = [], ?TreeConfig $config = null)
     {
         $this->config  = $config ?? TreeConfig::fromApp();
-        $this->rows    = self::normalizeRows($rows);
+        $this->rows    = is_array($rows) ? $rows : iterator_to_array($rows);
         $this->index   = new TreeIndex($this->rows, $this->config);
         $this->builder = new TreeBuilder($this->index, $this->config);
     }
@@ -144,14 +144,4 @@ final class LayuiTree
         );
     }
 
-    /** @return list<array> */
-    private static function normalizeRows(iterable $rows): array
-    {
-        $normalized = [];
-        foreach ($rows as $row) {
-            $normalized[] = is_object($row) && method_exists($row, 'toArray') ? $row->toArray() : $row;
-        }
-
-        return $normalized;
-    }
 }

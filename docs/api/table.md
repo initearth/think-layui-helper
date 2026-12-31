@@ -29,7 +29,8 @@
 | `columns(array $columns, array $defaults = []): array` | 生成单行 `cols`：支持单列关联数组、字符串简写与列数组 |
 | `rows(array $rows, array $defaults = []): array` | 生成多行表头 `cols` |
 | `render(array $options = []): array` | 生成 `table.render` 配置数组，默认包含 `page` / `limit` / `limits` / `cellMinWidth`，并规范化 `cols` |
-| `script(array $options = []): string` | 生成 `table.render` 的 JS 调用片段，仅支持可 JSON 序列化的配置 |
+| `script(array $options = []): string` | 生成 `table.render` 的 JS 调用片段；自动同步 `response` / `request` 并在需要时生成 `parseData` 函数，其余配置需可 JSON 序列化 |
+| `parseDataJs(array $options = []): string` | 生成将当前响应结构归一化为 Layui 标准格式的 `parseData` JS 表达式；使用默认结构时返回 `''` |
 
 ## 配置对象
 
@@ -42,4 +43,4 @@ $config->with(['pageName' => 'p']);  // 局部覆盖，返回新实例
 $config->toArray();
 ```
 
-未知配置键或非法数值会抛出 `InvalidArgumentException`。
+`statusName` / `msgName` / `countName` / `dataName` 支持点路径（如 `rows.item`），`clientResponse()` / `clientRequest()` 返回前端需覆盖的 `response` / `request` 选项，`parseDataJs()` 返回归一化函数表达式；未知配置键、非法路径或非法数值会抛出 `InvalidArgumentException`。
