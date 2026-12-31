@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Table;
 
 use Initearth\ThinkLayuiHelper\Config\TableConfig;
+use InvalidArgumentException;
 use RuntimeException;
 use think\Container;
 
@@ -17,9 +18,8 @@ final class QueryParser
     public static function page(TableConfig $config, ?array $query = null): array
     {
         $query = $query ?? self::requestQuery();
-        $page  = max(1, (int) ($query[$config->pageName] ?? $config->page));
-        $limit = (int) ($query[$config->limitName] ?? $config->limit);
-        $limit = max(1, min($limit, $config->maxLimit));
+        $page  = self::intParam($query[$config->pageName] ?? $config->page, 'page');
+        $limit = min(self::intParam($query[$config->limitName] ?? $config->limit, 'limit'), $config->maxLimit);
 
         return [
             'page'   => $page,
@@ -32,8 +32,12 @@ final class QueryParser
     public static function sort(TableConfig $config, array $allowed = [], ?array $query = null): array
     {
         $query = $query ?? self::requestQuery();
-        $field = (string) ($query[$config->fieldName] ?? $config->defaultField);
-        $order = strtolower((string) ($query[$config->orderName] ?? $config->defaultOrder));
+        $field = $query[$config->fieldName] ?? $config->defaultField;
+        $order = $query[$config->orderName] ?? $config->defaultOrder;
+        if (!is_string($field) || !is_string($order)) {
+            throw new InvalidArgumentException('Table sort field and order must be strings.');
+        }
+        $order = strtolower($order);
 
         if (
             $field === ''
@@ -57,6 +61,18 @@ final class QueryParser
         ]);
 
         return array_diff_key($query ?? self::requestQuery(), array_flip($excluded));
+    }
+
+    private static function intParam(mixed $value, string $name): int
+    {
+        if (is_int($value)) {
+            return max(1, $value);
+        }
+        if (is_string($value) && preg_match('/^[0-9]+$/', $value) === 1) {
+            return max(1, (int) $value);
+        }
+
+        throw new InvalidArgumentException("Table {$name} must be a non-negative integer.");
     }
 
     private static function requestQuery(): array

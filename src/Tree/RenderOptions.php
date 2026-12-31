@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Closure;
-use InvalidArgumentException;
+use Initearth\ThinkLayuiHelper\Support\Arr;
 
 /**
  * menu / nav HTML 渲染选项
@@ -28,11 +28,11 @@ final readonly class RenderOptions
 
     public static function fromArray(array $options = []): self
     {
-        $known = ['id', 'filter', 'class', 'href', 'selected', 'expanded', 'tree', 'side', 'accordion'];
-        $unknown = array_diff(array_keys($options), $known);
-        if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown render option(s): ' . implode(', ', $unknown));
-        }
+        Arr::assertKnownKeys(
+            $options,
+            ['id', 'filter', 'class', 'href', 'selected', 'expanded', 'tree', 'side', 'accordion'],
+            'render option'
+        );
 
         return new self(
             id: array_key_exists('id', $options) && $options['id'] !== null ? (string) $options['id'] : null,

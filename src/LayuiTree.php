@@ -24,6 +24,9 @@ final class LayuiTree
     private readonly TreeBuilder $builder;
     private readonly array $rows;
 
+    /** @var list<array>|null 默认参数下的树数据缓存（实例不可变） */
+    private ?array $baseTree = null;
+
     public function __construct(iterable $rows = [], ?TreeConfig $config = null)
     {
         $this->config  = $config ?? TreeConfig::fromApp();
@@ -112,6 +115,10 @@ final class LayuiTree
         array $checked = [],
         array $disabled = [],
     ): array {
+        if ($rootPid === null && $childrenKey === null && $isLastKey === null && $checked === [] && $disabled === []) {
+            return $this->baseTree ??= $this->builder->toTree(null, null, $this->config->isLast);
+        }
+
         return $this->builder->toTree(
             $rootPid,
             $childrenKey,

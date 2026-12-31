@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkLayuiHelper\Tree;
 
+use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 
 /**
@@ -35,10 +36,7 @@ final readonly class SelectOptions
         }
 
         if (is_array($search)) {
-            $unknown = array_diff(array_keys($search), ['caseSensitive', 'fuzzy']);
-            if ($unknown !== []) {
-                throw new InvalidArgumentException('Unknown lay-search option(s): ' . implode(', ', $unknown));
-            }
+            Arr::assertKnownKeys($search, ['caseSensitive', 'fuzzy'], 'lay-search option');
             foreach ($search as $key => $value) {
                 if (!is_bool($value)) {
                     throw new InvalidArgumentException("lay-search.{$key} must be a boolean.");
@@ -49,15 +47,11 @@ final readonly class SelectOptions
 
     public static function fromArray(array $options = []): self
     {
-        $known = [
+        Arr::assertKnownKeys($options, [
             'name', 'id', 'class', 'filter', 'placeholder', 'search', 'creatable', 'disabled',
             'selected', 'disabledOptions', 'verify', 'reqtext', 'appendTo', 'appendPosition',
             'groupSelectable', 'valueField',
-        ];
-        $unknown = array_diff(array_keys($options), $known);
-        if ($unknown !== []) {
-            throw new InvalidArgumentException('Unknown select option(s): ' . implode(', ', $unknown));
-        }
+        ], 'select option');
 
         $stringOrNull = static fn (string $key): ?string =>
             array_key_exists($key, $options) && $options[$key] !== null ? (string) $options[$key] : null;

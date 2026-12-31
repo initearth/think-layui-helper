@@ -8,12 +8,15 @@ use Initearth\ThinkLayuiHelper\Config\TreeConfig;
 use InvalidArgumentException;
 
 /**
- * 扁平树数据索引：一次线性扫描建立主键与父级索引，遍历时防止循环引用
+ * 扁平树数据索引：一次线性扫描建立主键、父级与根节点索引，遍历时防止循环引用
  */
 final class TreeIndex
 {
     /** @var list<Node> */
     private array $nodes = [];
+
+    /** @var list<Node> */
+    private array $roots = [];
 
     /** @var array<string, Node> */
     private array $byId = [];
@@ -37,12 +40,19 @@ final class TreeIndex
                 throw new InvalidArgumentException("Duplicate tree node id: {$key}");
             }
 
-            $this->nodes[] = $node;
-            $this->byId[$key] = $node;
+            $this->nodes[]     = $node;
+            $this->byId[$key]  = $node;
 
             $pid = $node->pidKey();
             if ($pid !== null) {
                 $this->byPid[$pid][] = $node;
+            }
+        }
+
+        foreach ($this->nodes as $node) {
+            $pid = $node->pidKey();
+            if ($pid === null || !isset($this->byId[$pid])) {
+                $this->roots[] = $node;
             }
         }
     }
@@ -71,26 +81,10 @@ final class TreeIndex
         return $key === null ? [] : ($this->byPid[$key] ?? []);
     }
 
-    /**
-     * 未指定 rootPid 时，pid 为 null 或父级不存在的节点视为根节点
-     *
-     * @return list<Node>
-     */
+    /** 未指定 rootPid 时，pid 为 null 或父级不存在的节点视为根节点 */
     public function roots(int|string|null $rootPid = null): array
     {
-        if ($rootPid !== null) {
-            return $this->childrenOf($rootPid);
-        }
-
-        $roots = [];
-        foreach ($this->nodes as $node) {
-            $pid = $node->pidKey();
-            if ($pid === null || !isset($this->byId[$pid])) {
-                $roots[] = $node;
-            }
-        }
-
-        return $roots;
+        return $rootPid === null ? $this->roots : $this->childrenOf($rootPid);
     }
 
     public function parentOf(int|string $id): ?Node
@@ -103,7 +97,7 @@ final class TreeIndex
     /** @return list<Node> 深度优先的全部后代 */
     public function descendantsOf(int|string $id, bool $includeSelf = false): array
     {
-        $key = (string) $id;
+        $key     = (string) $id;
         $visited = [$key => true];
         $result  = $this->collectDescendants($key, $visited);
 
@@ -124,9 +118,9 @@ final class TreeIndex
             return [];
         }
 
-        $visited  = [$self->idKey() => true];
+        $visited   = [$self->idKey() => true];
         $ancestors = $includeSelf ? [$self] : [];
-        $pid      = $self->pidKey();
+        $pid       = $self->pidKey();
 
         while ($pid !== null && !isset($visited[$pid]) && isset($this->byId[$pid])) {
             $visited[$pid] = true;
@@ -141,16 +135,19 @@ final class TreeIndex
     private function collectDescendants(string $pid, array &$visited): array
     {
         $result = [];
+        $stack  = array_reverse($this->byPid[$pid] ?? []);
 
-        foreach ($this->byPid[$pid] ?? [] as $child) {
-            $key = $child->idKey();
+        while ($stack !== []) {
+            $child = array_pop($stack);
+            $key   = $child->idKey();
             if (isset($visited[$key])) {
                 continue;
             }
             $visited[$key] = true;
-            $result[] = $child;
-            foreach ($this->collectDescendants($key, $visited) as $nested) {
-                $result[] = $nested;
+            $result[]      = $child;
+
+            foreach (array_reverse($this->byPid[$key] ?? []) as $grandchild) {
+                $stack[] = $grandchild;
             }
         }
 

@@ -102,7 +102,7 @@ echo (new LayuiTree($groups))->toSelect([
 </select>
 ```
 
-如需父节点本身也能被选中，传 `'groupSelectable' => true`，父节点会额外输出一个 `<option>`。
+如需父节点本身也能被选中，传 `'groupSelectable' => true`，父节点会额外输出一个 `<option>`。若父节点被禁用（`disabled` id 数组或源字段），整个分组输出 `<optgroup ... disabled>`，组内选项均不可选。
 
 ## 可创建新的 option
 

@@ -53,7 +53,7 @@ final class NavRenderer extends HtmlRenderer
                 $classes[] = 'layui-nav-itemed';
             }
 
-            $href = $disabled ? 'javascript:;' : $this->hrefFor($node, $options);
+            $href = $this->hrefFor($node, $options, $disabled);
             $html .= $indent . '<li class="' . implode(' ', $classes) . "\">\n";
             $html .= $indent . '  <a href="' . $this->e($href) . '">'
                 . $this->e($title) . "</a>\n";
@@ -91,7 +91,7 @@ final class NavRenderer extends HtmlRenderer
                 $classes[] = 'layui-disabled';
             }
 
-            $href = $disabled ? 'javascript:;' : $this->hrefFor($node, $options);
+            $href = $this->hrefFor($node, $options, $disabled);
             $html .= $indent . '<dd';
             if ($classes !== []) {
                 $html .= ' class="' . implode(' ', $classes) . '"';

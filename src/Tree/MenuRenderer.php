@@ -59,7 +59,7 @@ final class MenuRenderer extends HtmlRenderer
             if ($children !== []) {
                 $html .= $this->e($title);
             } else {
-                $href = $disabled ? 'javascript:;' : $this->hrefFor($node, $options);
+                $href = $this->hrefFor($node, $options, $disabled);
                 $html .= '<a href="' . $this->e($href) . '">'
                     . $this->e($title) . '</a>';
             }

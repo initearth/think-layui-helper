@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Initearth\ThinkLayuiHelper\Config\TreeConfig;
+use Initearth\ThinkLayuiHelper\Support\Arr;
 use InvalidArgumentException;
 
 /**
@@ -32,12 +33,7 @@ final readonly class TreeBuilder
         array $disabledIds = [],
     ): array {
         $childrenKey ??= $this->config->children;
-        $checked   = self::normalizeIds($checkedIds, 'checked');
-        $disabled  = self::normalizeIds($disabledIds, 'disabled');
-        self::assertDistinctKeys([
-            $childrenKey, $isLastKey,
-            ...$this->stateKeys($checked !== [], $disabled !== []),
-        ]);
+        [$checked, $disabled] = $this->resolveState($checkedIds, $disabledIds, [$childrenKey, $isLastKey]);
 
         return $this->build($this->index->roots($rootPid), $childrenKey, $isLastKey, [], $checked, $disabled);
     }
@@ -56,12 +52,7 @@ final readonly class TreeBuilder
         array $checkedIds = [],
         array $disabledIds = [],
     ): array {
-        $checked   = self::normalizeIds($checkedIds, 'checked');
-        $disabled  = self::normalizeIds($disabledIds, 'disabled');
-        self::assertDistinctKeys([
-            $pidKey, $isParentKey, $isLastKey,
-            ...$this->stateKeys($checked !== [], $disabled !== []),
-        ]);
+        [$checked, $disabled] = $this->resolveState($checkedIds, $disabledIds, [$pidKey, $isParentKey, $isLastKey]);
 
         $rows = [];
         $this->walk($this->index->roots($rootPid), $pidKey, $isParentKey, $isLastKey, $rows, [], $checked, $disabled);
@@ -113,6 +104,7 @@ final readonly class TreeBuilder
      * @param list<array> $rows
      * @param array<string, true> $checked
      * @param array<string, true> $disabled
+     * @return bool 当前层是否产生了后代节点
      */
     private function walk(
         array $nodes,
@@ -123,12 +115,15 @@ final readonly class TreeBuilder
         array $visited,
         array $checked,
         array $disabled,
-    ): void {
+    ): bool {
+        $hasNodes = false;
+
         foreach ($nodes as $node) {
             $id = $node->idKey();
             if (isset($visited[$id])) {
                 continue;
             }
+            $hasNodes = true;
             $next = $visited + [$id => true];
 
             $row = $this->normalize($node, $checked, $disabled);
@@ -139,16 +134,26 @@ final readonly class TreeBuilder
 
             $index = count($rows);
             $rows[] = $row;
-            $this->walk($this->index->childrenOf($node->id), $pidKey, $isParentKey, $isLastKey, $rows, $next, $checked, $disabled);
+            $children = $this->walk(
+                $this->index->childrenOf($node->id),
+                $pidKey,
+                $isParentKey,
+                $isLastKey,
+                $rows,
+                $next,
+                $checked,
+                $disabled
+            );
 
-            $isLast = count($rows) === $index + 1;
             if ($isParentKey !== null && $isParentKey !== '') {
-                $rows[$index][$isParentKey] = !$isLast;
+                $rows[$index][$isParentKey] = $children;
             }
             if ($isLastKey !== null && $isLastKey !== '') {
-                $rows[$index][$isLastKey] = $isLast;
+                $rows[$index][$isLastKey] = !$children;
             }
         }
+
+        return $hasNodes;
     }
 
     /** 补充 Layui 默认的 id / title / checked / disabled 字段 */
@@ -177,6 +182,24 @@ final readonly class TreeBuilder
         }
 
         return $data;
+    }
+
+    /**
+     * @param list<int|string> $checkedIds
+     * @param list<int|string> $disabledIds
+     * @param list<?string> $outputKeys
+     * @return array{0: array<string, true>, 1: array<string, true>}
+     */
+    private function resolveState(array $checkedIds, array $disabledIds, array $outputKeys): array
+    {
+        $checked  = self::normalizeIds($checkedIds, 'checked');
+        $disabled = self::normalizeIds($disabledIds, 'disabled');
+        Arr::assertDistinctKeys(
+            [...$outputKeys, ...$this->stateKeys($checked !== [], $disabled !== [])],
+            'tree output'
+        );
+
+        return [$checked, $disabled];
     }
 
     /** @return list<string> 输出中占用的 Layui 状态字段名 */
@@ -233,13 +256,5 @@ final readonly class TreeBuilder
         throw new InvalidArgumentException(
             sprintf('Tree node "%s" field "%s" must be a boolean-compatible value.', $id, $field)
         );
-    }
-
-    private static function assertDistinctKeys(array $keys): void
-    {
-        $active = array_filter($keys, static fn (?string $key): bool => $key !== null && $key !== '');
-        if (count($active) !== count(array_unique($active))) {
-            throw new InvalidArgumentException('Tree output field keys must be distinct.');
-        }
     }
 }

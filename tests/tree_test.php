@@ -241,6 +241,19 @@ TestCase::contains('nav default escaped href', $xss, 'href="javascript:;"');
 
 $nodeHref = (new LayuiTree([['id' => 1, 'pid' => 0, 'title' => '首页', 'href' => '/home']]))->toNav(['href' => '/fallback']);
 TestCase::contains('node href takes precedence', $nodeHref, 'href="/home"');
+TestCase::throws('href callback must return string', InvalidArgumentException::class,
+    static fn () => $tree->toNav(['href' => static fn () => ['bad']]));
+
+// 迭代式后代遍历保持深度优先顺序
+$chain = new LayuiTree([
+    ['id' => 1, 'pid' => null, 'title' => 'A'],
+    ['id' => 2, 'pid' => 1, 'title' => 'B'],
+    ['id' => 3, 'pid' => 1, 'title' => 'C'],
+    ['id' => 4, 'pid' => 2, 'title' => 'D'],
+    ['id' => 5, 'pid' => 4, 'title' => 'E'],
+]);
+TestCase::same('descendantIdsOf iterative depth-first', $chain->descendantIdsOf(1), [2, 4, 5, 3]);
+TestCase::same('descendantIdsOf includeSelf', $chain->descendantIdsOf(1, true), [1, 2, 4, 5, 3]);
 
 // 渲染选项对象与非法选项
 TestCase::same('RenderOptions fromArray', RenderOptions::fromArray(['filter' => 'x'])->filter, 'x');

@@ -52,4 +52,15 @@ final class Arr
             throw new InvalidArgumentException("Unknown {$label} key(s): " . implode(', ', $unknown));
         }
     }
+
+    /** @param list<?string> $keys */
+    public static function assertDistinctKeys(array $keys, string $label): void
+    {
+        $active = array_filter($keys, static fn (?string $key): bool => $key !== null && $key !== '');
+        $unique = array_unique($active);
+        if (count($active) !== count($unique)) {
+            $duplicates = array_values(array_diff_assoc($active, $unique));
+            throw new InvalidArgumentException("Duplicate {$label} key(s): " . implode(', ', $duplicates));
+        }
+    }
 }

@@ -47,6 +47,9 @@ final readonly class TableConfig
         if ($page < 1 || $limit < 1 || $maxLimit < 1) {
             throw new InvalidArgumentException('Table page, limit and maxLimit must be positive integers.');
         }
+        if (!in_array(strtolower($defaultOrder), ['', 'asc', 'desc'], true)) {
+            throw new InvalidArgumentException('Table defaultOrder must be empty, "asc" or "desc".');
+        }
     }
 
     public static function fromArray(array $config = []): self

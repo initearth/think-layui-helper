@@ -6,9 +6,10 @@ namespace Initearth\ThinkLayuiHelper\Tree;
 
 use Initearth\ThinkLayuiHelper\Config\TreeConfig;
 use Initearth\ThinkLayuiHelper\Support\Html;
+use InvalidArgumentException;
 
 /**
- * menu / nav HTML 渲染公共能力
+ * menu / nav / select HTML 渲染公共能力
  */
 abstract class HtmlRenderer
 {
@@ -33,16 +34,27 @@ abstract class HtmlRenderer
         return implode(' ', $attrs);
     }
 
-    protected function hrefFor(array $node, RenderOptions $options): string
+    protected function hrefFor(array $node, RenderOptions $options, bool $disabled = false): string
     {
+        if ($disabled) {
+            return 'javascript:;';
+        }
+
         $href = $node['href'] ?? null;
         if (is_string($href) && $href !== '') {
             return $href;
         }
 
-        return $options->href instanceof \Closure
-            ? (string) ($options->href)($node)
-            : $options->href;
+        if ($options->href instanceof \Closure) {
+            $href = ($options->href)($node);
+            if (!is_string($href)) {
+                throw new InvalidArgumentException('Render href callback must return a string.');
+            }
+
+            return $href;
+        }
+
+        return $options->href;
     }
 
     protected function matches(int|string $id, bool|int|string|array|null $flag): bool

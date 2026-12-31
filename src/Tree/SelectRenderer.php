@@ -32,9 +32,9 @@ final class SelectRenderer extends HtmlRenderer
     {
         $attrs = [];
         foreach ([
-            'name'             => $options->name,
-            'id'               => $options->id,
-            'class'            => $options->class,
+            'name'                => $options->name,
+            'id'                  => $options->id,
+            'class'               => $options->class,
             'lay-filter'          => $options->filter,
             'lay-verify'          => $options->verify,
             'lay-reqtext'         => $options->reqtext,
@@ -78,7 +78,8 @@ final class SelectRenderer extends HtmlRenderer
                 if ($options->groupSelectable) {
                     $html .= $this->option($indent, $value, $title, $node, $options);
                 }
-                $html .= $indent . '<optgroup label="' . $this->e($title) . "\">\n"
+                $html .= $indent . '<optgroup label="' . $this->e($title) . '"'
+                    . (!empty($node['disabled']) ? ' disabled' : '') . ">\n"
                     . $this->renderOptions($children, $childrenKey, $options, $level + 1)
                     . $indent . "</optgroup>\n";
             } else {

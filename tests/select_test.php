@@ -114,6 +114,13 @@ TestCase::notContains('escapes placeholder', $xss, '<b>请选择</b>');
 TestCase::notContains('escapes attribute injection', $xss, 'onmouseover="alert(1)');
 TestCase::contains('escaped option text', $xss, '&lt;script&gt;alert(1)&lt;/script&gt;');
 
+// 禁用父分组时整组禁用
+$disabledGroup = (new LayuiTree([
+    ['id' => 1, 'pid' => 0, 'title' => '分组a'],
+    ['id' => 'a1', 'pid' => 1, 'title' => 'a1'],
+]))->toSelect(disabled: [1]);
+TestCase::contains('disabled optgroup', $disabledGroup, '<optgroup label="分组a" disabled>');
+
 // 选项校验
 TestCase::throws('creatable requires search', InvalidArgumentException::class,
     static fn () => SelectOptions::fromArray(['creatable' => true]));

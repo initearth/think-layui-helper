@@ -32,10 +32,7 @@ final readonly class TreeConfig
             }
         }
 
-        $active = array_filter([$id, $pid, $title, $children, $isLast, $checked, $disabled]);
-        if (count($active) !== count(array_unique($active))) {
-            throw new InvalidArgumentException('Tree field names must be distinct.');
-        }
+        Arr::assertDistinctKeys([$id, $pid, $title, $children, $isLast, $checked, $disabled], 'tree field');
     }
 
     public static function fromArray(array $config = []): self

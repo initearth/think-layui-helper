@@ -63,7 +63,13 @@ final class ResponseBuilder
         $count ??= count($data);
         $items = [];
         foreach (array_values($data) as $item) {
-            $items[] = is_object($item) && method_exists($item, 'toArray') ? $item->toArray() : $item;
+            if (is_object($item) && method_exists($item, 'toArray')) {
+                $item = $item->toArray();
+            }
+            if (!is_array($item)) {
+                throw new InvalidArgumentException('Table row must be an array or an object with toArray().');
+            }
+            $items[] = $item;
         }
 
         return [$items, $count];

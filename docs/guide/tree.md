@@ -194,7 +194,7 @@ $tree->toNav(['href' => function (array $node) {
 - 节点数据自身包含 `href` 字段时会优先使用该字段。
 - `selected` 接受单个 id 或 id 数组。
 - `expanded` 接受 `true`（全部展开）、单个 id 或 id 数组。
-- HTML 输出始终转义，未知渲染选项会抛出 `InvalidArgumentException`。
+- HTML 输出始终转义，`href` 回调必须返回字符串，未知渲染选项会抛出 `InvalidArgumentException`。
 
 ## 节点查询
 

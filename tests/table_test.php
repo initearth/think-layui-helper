@@ -218,4 +218,21 @@ $unifiedError = LayuiTable::jsonError('失败');
 TestCase::same('jsonError type', get_class($unifiedError), \Initearth\ThinkResponse\http\JsonResponse::class);
 TestCase::same('jsonError content', $unifiedError->getContent(), '{"code":1,"msg":"失败"}');
 
+// 严格输入校验
+TestCase::throws('invalid defaultOrder rejected', InvalidArgumentException::class,
+    static fn () => TableConfig::fromArray(['defaultOrder' => 'random']));
+TestCase::throws('non-numeric page rejected', InvalidArgumentException::class,
+    static fn () => LayuiTable::page([], ['page' => 'abc']));
+TestCase::throws('non-numeric limit rejected', InvalidArgumentException::class,
+    static fn () => LayuiTable::page([], ['limit' => '10x']));
+TestCase::throws('non-string sort field rejected', InvalidArgumentException::class,
+    static fn () => LayuiTable::sort([], [], ['field' => ['id'], 'order' => 'asc']));
+TestCase::throws('non-array row rejected', InvalidArgumentException::class,
+    static fn () => LayuiTable::response(['ok']));
+TestCase::throws('invalid column rejected', InvalidArgumentException::class,
+    static fn () => LayuiTable::columns([null]));
+TestCase::same('string column children normalized',
+    LayuiTable::columns([['field' => 'id', 'title' => 'ID', 'children' => ['sub']]])[0][0]['children'],
+    [['field' => 'sub', 'title' => 'sub']]);
+
 TestCase::finish();

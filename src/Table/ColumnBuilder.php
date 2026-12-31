@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkLayuiHelper\Table;
 
+use InvalidArgumentException;
+
 /**
  * Layui table 列配置构建器
  */
@@ -63,7 +65,10 @@ final class ColumnBuilder
             if (is_string($column)) {
                 $column = ['field' => $column];
             }
-            $row[] = self::normalizeColumn((array) $column, $defaults);
+            if (!is_array($column)) {
+                throw new InvalidArgumentException('Table column must be a string or an array.');
+            }
+            $row[] = self::normalizeColumn($column, $defaults);
         }
 
         return $row;
@@ -74,11 +79,7 @@ final class ColumnBuilder
         $column = array_replace($defaults, $column);
 
         if (!empty($column['children']) && is_array($column['children'])) {
-            $children = [];
-            foreach ($column['children'] as $child) {
-                $children[] = self::normalizeColumn((array) $child, $defaults);
-            }
-            $column['children'] = $children;
+            $column['children'] = self::normalizeRow($column['children'], $defaults);
 
             return $column;
         }

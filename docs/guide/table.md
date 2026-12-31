@@ -109,6 +109,7 @@ $where = LayuiTable::where();                     // 排除分页、排序参数
 - `page()` 默认读取配置的 `page` / `limit`，并限制 `limit` 最大值（默认 1000）。
 - `sort()` 默认读取配置的 `field` / `order`，`order` 只接受 `asc` / `desc`，字段不在白名单时返回空。
 - `where()` 按实际生效的参数名排除分页、排序字段，以及额外传入的 `$except`，剩余字段可直接用于查询条件；自定义参数名时不会误排除默认名称。
+- 参数按严格类型校验：分页参数必须为非负整数（数字字符串允许，`'0'` 归一为 `1`），排序字段与方式必须为字符串，`defaultOrder` 只允许 `''` / `asc` / `desc`，非法值或非法列/行数据均抛出 `InvalidArgumentException`。
 
 ```php
 LayuiTable::page(
