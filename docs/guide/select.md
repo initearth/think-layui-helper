@@ -6,7 +6,7 @@
 toSelect(array $options = [], array $selectedIds = [], array $disabledIds = []): string
 ```
 
-未传的选项默认取自配置段 `layui_select`，调用时传入的 `$options` 优先，详见 [layui_select](/guide/configuration#layui_select)。
+未传的选项默认取自配置段 `layui_select`，调用时传入的 `$options` 优先，详见 [layui_select](/guide/configuration#layui-select)。
 
 有子级的节点渲染为 `<optgroup label="...">`，其直接子节点（及更深层后代）渲染为 `<option>`；HTML 不支持嵌套 `optgroup`，更深层节点会平铺到所属分组。若希望父节点本身也可选，开启 `groupSelectable`。`tree.is_last` 配置仅影响 `toTree()` / `toTreeTable()`，不参与选择框渲染。
 

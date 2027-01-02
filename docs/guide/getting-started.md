@@ -159,4 +159,4 @@ echo LayuiDropdown::script([
 - [配置](/guide/configuration)：共享字段映射、八个组件独立配置段与运行时覆盖
 - [输出形式与能力矩阵](/guide/output-formats)：HTML、render/属性 JSON 与 JSON 接口数据
 - [树形组件](/guide/tree) · [选择框](/guide/select) · [表格组件](/guide/table) · [分页组件](/guide/page) · [下拉菜单](/guide/dropdown)
-- [项目结构](/guide/structure) · [API 参考](/api/tree)
+- [完整示例](/guide/examples) · [常见问题](/guide/faq) · [项目结构](/guide/structure) · [API 参考](/api/tree)

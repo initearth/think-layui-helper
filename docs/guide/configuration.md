@@ -197,7 +197,7 @@ return [
 
 - 改为其他字段名（如 `is_leaf`）可适配已有前端字段；
 - 设为空字符串 `''` 可全局关闭该字段输出；
-- 单次调用可通过 `$options['isLastKey']` 覆盖（传 `''` 关闭），组件默认可通过 `layui_tree.isLastKey` / `layui_tree_table.isLastKey` 设置（`null` 沿用 `tree.is_last`），详见 [树形组件](/guide/tree#is_last最终栏目判定)。
+- 单次调用可通过 `$options['isLastKey']` 覆盖（传 `''` 关闭），组件默认可通过 `layui_tree.isLastKey` / `layui_tree_table.isLastKey` 设置（`null` 沿用 `tree.is_last`），详见 [树形组件](/guide/tree#is-last-最终栏目判定)。
 
 ### checked / disabled 节点状态
 

@@ -317,6 +317,7 @@ new LayuiTree(iterable|TreeSource $rows = [], ?TreeConfig $config = null);
 
 - [快速开始](docs/guide/getting-started.md) · [配置](docs/guide/configuration.md) · [输出形式](docs/guide/output-formats.md) · [项目结构](docs/guide/structure.md)
 - [树形组件](docs/guide/tree.md) · [选择框](docs/guide/select.md) · [表格组件](docs/guide/table.md) · [分页组件](docs/guide/page.md) · [下拉菜单](docs/guide/dropdown.md)
+- [完整示例](docs/guide/examples.md) · [常见问题](docs/guide/faq.md)
 - [Layui 树形组件 API](docs/api/tree.md) · [LayuiTable API](docs/api/table.md) · [LayuiPage API](docs/api/page.md) · [LayuiDropdown API](docs/api/dropdown.md)
 
 本地预览文档站：

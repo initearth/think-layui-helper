@@ -6,10 +6,32 @@ export default defineConfig({
   lang: 'zh-CN',
   base: '/think-layui-helper/',
   outDir: 'dist',
+  lastUpdated: { text: '最后更新' },
+  editLink: {
+    pattern: 'https://github.com/initearth/think-layui-helper/edit/main/docs/:path',
+    text: '在 GitHub 上编辑此页',
+  },
   themeConfig: {
     nav: [
-      { text: '指南', link: '/guide/getting-started' },
-      { text: 'API 参考', link: '/api/tree' },
+      {
+        text: '指南',
+        items: [
+          { text: '快速开始', link: '/guide/getting-started' },
+          { text: '配置', link: '/guide/configuration' },
+          { text: '完整示例', link: '/guide/examples' },
+          { text: '常见问题', link: '/guide/faq' },
+        ],
+      },
+      { text: '输出形式', link: '/guide/output-formats' },
+      {
+        text: 'API 参考',
+        items: [
+          { text: '树形组件', link: '/api/tree' },
+          { text: 'LayuiTable', link: '/api/table' },
+          { text: 'LayuiPage', link: '/api/page' },
+          { text: 'LayuiDropdown', link: '/api/dropdown' },
+        ],
+      },
     ],
     sidebar: [
       {
@@ -23,6 +45,8 @@ export default defineConfig({
           { text: '表格组件', link: '/guide/table' },
           { text: '分页组件', link: '/guide/page' },
           { text: '下拉菜单组件', link: '/guide/dropdown' },
+          { text: '完整示例', link: '/guide/examples' },
+          { text: '常见问题', link: '/guide/faq' },
           { text: '项目结构', link: '/guide/structure' },
         ],
       },
@@ -36,6 +60,14 @@ export default defineConfig({
         ],
       },
     ],
+    outline: {
+      level: [2, 3],
+      label: '本页目录',
+    },
+    docFooter: {
+      prev: '上一页',
+      next: '下一页',
+    },
     search: {
       provider: 'local',
     },
